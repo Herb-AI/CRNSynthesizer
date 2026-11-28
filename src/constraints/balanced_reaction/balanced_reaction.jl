@@ -13,6 +13,12 @@ function HerbCore.is_domain_valid(
     return true
 end
 
+function HerbGrammar.is_constraint_valid(
+        constraint::BalancedReaction, grammar::AbstractGrammar; allow_empty_children::Bool = false
+)
+    return HerbCore.is_domain_valid(constraint, grammar)
+end
+
 function HerbCore.update_rule_indices!(constraint::BalancedReaction, n_rules::Integer)
     return nothing
 end

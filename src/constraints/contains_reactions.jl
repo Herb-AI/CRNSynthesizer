@@ -56,6 +56,12 @@ function HerbCore.is_domain_valid(
     return true
 end
 
+function HerbGrammar.is_constraint_valid(
+        constraint::ContainsReactions, grammar::AbstractGrammar; allow_empty_children::Bool = false
+)
+    return HerbCore.is_domain_valid(constraint, grammar)
+end
+
 struct LocalContainsReactions <: AbstractLocalConstraint
     path::Vector{Int}
     required_molecules::OrderedDict{RequiredMolecule, Vector{Int}}
