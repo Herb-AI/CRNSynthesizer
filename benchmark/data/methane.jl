@@ -1,6 +1,11 @@
 using CRNSynthesizer, Catalyst, OrdinaryDiffEq
+using Random: AbstractRNG
+using StableRNGs: StableRNG
 
-function methane_problem(; selected_known_indices = 1:4, selected_expected_indices = 1:4)
+function methane_problem(;
+        selected_known_indices = 1:4, selected_expected_indices = 1:4,
+        rng::AbstractRNG = StableRNG(1)
+)
     # Define the methane combustion reaction network
     rn = @reaction_network begin
         p1, CH₄ + 2O₂ --> CO₂ + 2H₂O
@@ -18,10 +23,10 @@ function methane_problem(; selected_known_indices = 1:4, selected_expected_indic
 
     # Gather the time data and expected values
     time_data = data_sol.t[1:end]
-    expected_CH4 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:CH₄][1:end]
-    expected_O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:O₂][1:end]
-    expected_CO2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:CO₂][1:end]
-    expected_H2O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂O][1:end]
+    expected_CH4 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:CH₄][1:end]
+    expected_O2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:O₂][1:end]
+    expected_CO2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:CO₂][1:end]
+    expected_H2O = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:H₂O][1:end]
 
     # All possible molecules
     all_molecules = [

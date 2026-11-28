@@ -1,6 +1,11 @@
 using CRNSynthesizer, Catalyst, OrdinaryDiffEq
+using Random: AbstractRNG
+using StableRNGs: StableRNG
 
-function ethylene_problem(; selected_known_indices = 1:3, selected_expected_indices = 1:3)
+function ethylene_problem(;
+        selected_known_indices = 1:3, selected_expected_indices = 1:3,
+        rng::AbstractRNG = StableRNG(1)
+)
     # Define the ethylene glycol formation reaction network
     rn = @reaction_network begin
         p1, H₂O + C₂H₄O --> C₂H₆O₂
@@ -18,9 +23,9 @@ function ethylene_problem(; selected_known_indices = 1:3, selected_expected_indi
 
     # Gather the time data and expected values
     time_data = data_sol.t[1:end]
-    expected_H2O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂O][1:end]
-    expected_C2H4O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:C₂H₄O][1:end]
-    expected_C2H6O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:C₂H₆O₂][1:end]
+    expected_H2O = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:H₂O][1:end]
+    expected_C2H4O = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:C₂H₄O][1:end]
+    expected_C2H6O2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:C₂H₆O₂][1:end]
 
     # All possible molecules
     all_molecules = [

@@ -1,8 +1,11 @@
 # Estherification Reaction Experiment
 using CRNSynthesizer, Catalyst, OrdinaryDiffEq
+using Random: AbstractRNG
+using StableRNGs: StableRNG
 
 function estherification_problem(;
-        selected_known_indices = 1:6, selected_expected_indices = 1:6
+        selected_known_indices = 1:6, selected_expected_indices = 1:6,
+        rng::AbstractRNG = StableRNG(1)
 )
     # Define the reaction network
     rn = @reaction_network begin
@@ -29,12 +32,12 @@ function estherification_problem(;
 
     # Gather the time data and expected values for the known species
     time_data = data_sol.t[1:end]
-    expected_CH2O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:CH₂O₂][1:end]
-    expected_C2H6O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:C₂H₆O][1:end]
-    expected_C3H6O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:C₃H₆O₂][1:end]
-    expected_H2O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂O][1:end]
-    expected_CH4O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:CH₄O][1:end]
-    expected_C2H4O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:C₂H₄O₂][1:end]
+    expected_CH2O2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:CH₂O₂][1:end]
+    expected_C2H6O = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:C₂H₆O][1:end]
+    expected_C3H6O2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:C₃H₆O₂][1:end]
+    expected_H2O = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:H₂O][1:end]
+    expected_CH4O = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:CH₄O][1:end]
+    expected_C2H4O2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:C₂H₄O₂][1:end]
 
     # All possible molecules
     all_molecules = [

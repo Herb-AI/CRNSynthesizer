@@ -1,7 +1,12 @@
 # Estherification Reaction Experiment
 using CRNSynthesizer, Catalyst, OrdinaryDiffEq
+using Random: AbstractRNG
+using StableRNGs: StableRNG
 
-function water_problem(; selected_known_indices = 1:3, selected_expected_indices = 1:3)
+function water_problem(;
+        selected_known_indices = 1:3, selected_expected_indices = 1:3,
+        rng::AbstractRNG = StableRNG(1)
+)
     # Define the water formation reaction network
     rn = @reaction_network begin
         p1, 2H₂ + O₂ --> 2H₂O
@@ -19,9 +24,9 @@ function water_problem(; selected_known_indices = 1:3, selected_expected_indices
 
     # Gather the time data and expected values
     time_data = data_sol.t[1:end]
-    expected_H2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂][1:end]
-    expected_O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:O₂][1:end]
-    expected_H2O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂O][1:end]
+    expected_H2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:H₂][1:end]
+    expected_O2 = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:O₂][1:end]
+    expected_H2O = (0.9 .+ 0.2 * rand(rng, length(time_data))) .* data_sol[:H₂O][1:end]
 
     # All possible molecules
     all_molecules = [
