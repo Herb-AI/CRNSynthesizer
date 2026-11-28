@@ -3,8 +3,7 @@ module CRNSynthesizer
 using HerbGrammar, HerbSpecification, HerbSearch, HerbInterpret, HerbConstraints, HerbCore
 using MLStyle
 using DataStructures
-using Catalyst, DiffEqParamEstim, Optimization, OptimizationNLopt, OrdinaryDiffEq
-import RDKitMinimalLib, MoleculeFlow
+using PythonCall: @pyconst, pyimport, pyis, pybuiltins, pyconvert
 using Term.Progress
 using Term: with, update!
 

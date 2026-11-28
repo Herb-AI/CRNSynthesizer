@@ -3,7 +3,7 @@ using DataStructures
 using LRUCache
 
 # -------------------------------------------------------------
-# Caching wrappers to avoid expensive RDKit/MoleculeFlow calls
+# Caching wrappers to avoid expensive RDKit calls
 # -------------------------------------------------------------
 const CACHE_SIZE = 1024
 

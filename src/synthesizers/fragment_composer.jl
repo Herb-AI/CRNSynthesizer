@@ -132,9 +132,9 @@ end
 
 function make_smiles_rdkit_explicit(smiles::String)::String
     fixed_smiles = make_seventh_brics_double_bond_explicit(smiles)
-    return MoleculeFlow.mol_to_smiles(
-        MoleculeFlow.add_hs(MoleculeFlow.mol_from_smiles(fixed_smiles));
-        kekule_smiles = true, all_bonds_explicit = true)
+    Chem = @pyconst(pyimport("rdkit.Chem"))
+    return pyconvert(String, Chem.MolToSmiles(
+        Chem.AddHs(Chem.MolFromSmiles(fixed_smiles)); kekuleSmiles = true, allBondsExplicit = true))
 end
 
 function has_connection_points(frag_smiles::String)::Bool
@@ -143,9 +143,11 @@ end
 
 function parse_molecule_to_fragment_rules(mol_smiles::String)::Tuple{
         OrderedDict{Int, Vector{Expr}}, Vector{Expr}}
-    brics_smiles = MoleculeFlow.brics_decompose(
-        MoleculeFlow.mol_from_smiles(mol_smiles); min_fragment_size = 2)
-    ismissing(brics_smiles) && return (OrderedDict{Int, Vector{Expr}}(), Expr[])
+    mol = @pyconst(pyimport("rdkit.Chem").MolFromSmiles)(mol_smiles)
+    pyis(mol, pybuiltins.None) && return (OrderedDict{Int, Vector{Expr}}(), Expr[])
+    # Sorted: BRICSDecompose returns a Python set, whose order can differ between runs
+    brics_smiles = sort!(pyconvert(Vector{String},
+        @pyconst(pyimport("rdkit.Chem.BRICS").BRICSDecompose)(mol; minFragmentSize = 2)))
     filter!(has_connection_points, brics_smiles)
     map!(make_smiles_rdkit_explicit, brics_smiles)
     tuples = map(x -> make_fragment_custom_explicit(x), brics_smiles)
