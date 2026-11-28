@@ -104,7 +104,7 @@ function synthesize_networks(
         push!(molecules, molecule)
 
         if !isnothing(pbar)
-            update!(molecule_job)
+            update!(something(molecule_job))
             yield()
         end
 
@@ -124,7 +124,7 @@ function synthesize_networks(
             push!(networks, network)
 
             if !isnothing(pbar)
-                update!(network_job)
+                update!(something(network_job))
                 yield()
             end
 
@@ -141,8 +141,8 @@ function synthesize_networks(
     end
 
     if !isnothing(pbar)
-        removejob!(pbar, molecule_job)
-        removejob!(pbar, network_job)
+        removejob!(pbar, something(molecule_job))
+        removejob!(pbar, something(network_job))
     end
 
     if haskey(network_settings.options, :unique_candidates) &&
@@ -151,90 +151,6 @@ function synthesize_networks(
     end
 
     return networks, molecules
-end
-
-function synthesize_networks_2(
-        problem::ProblemDefinition,
-        reaction_settings::SynthesizerSettings,
-        network_settings::SynthesizerSettings;
-        initial_reactions_count::Int = 100,
-        pbar = nothing
-)
-    reaction_job = nothing
-    network_job = nothing
-    if !isnothing(pbar)
-        reaction_job = addjob!(pbar)
-        network_job = addjob!(pbar)
-    end
-
-    start_time = time()
-
-    reactions = OrderedSet{Reaction}()
-    metric_name = get(network_settings.options, :similarity_metric, :simpson)
-
-    reactions_grammar = reaction_grammar(get_atoms(problem); settings = reaction_settings)
-    reaction_iterator = get_iterator(reaction_settings, reactions_grammar, :reaction)
-
-    networks = Vector{ReactionNetwork}()
-    reaction_score_cache = Dict{Reaction, Float64}()
-    molecule_score_cache = Dict{Molecule, Float64}()
-
-    stop_condition = false
-    for reaction_program in reaction_iterator
-        reaction = interpret_reaction(reaction_program, reactions_grammar)
-        if reaction in reactions
-            continue
-        end
-        push!(reactions, reaction)
-
-        if !isnothing(pbar)
-            update!(reaction_job)
-            yield()
-        end
-        if length(reactions) < initial_reactions_count &&
-           !check_stop_condition(reaction_settings, start_time, reactions, reaction)
-            continue
-        end
-
-        networks_grammar = network_grammar(
-            sort_reactions_by_similarity(collect(reactions), problem.known_molecules;
-                metric_name = metric_name,
-                cache = reaction_score_cache, molecule_cache = molecule_score_cache), problem; settings = network_settings
-        )
-        network_iterator = get_iterator(network_settings, networks_grammar, :network)
-        for network_program in network_iterator
-            network = interpret_network(network_program, networks_grammar)
-
-            push!(networks, network)
-
-            if !isnothing(pbar)
-                update!(network_job)
-                yield()
-            end
-
-            if check_stop_condition(network_settings, start_time, networks, network)
-                stop_condition = true
-                break
-            end
-        end
-
-        if stop_condition ||
-           check_stop_condition(reaction_settings, start_time, reactions, reaction)
-            break
-        end
-    end
-
-    if !isnothing(pbar)
-        removejob!(pbar, reaction_job)
-        removejob!(pbar, network_job)
-    end
-
-    if haskey(network_settings.options, :unique_candidates) &&
-       network_settings.options[:unique_candidates]
-        networks = unique(networks)
-    end
-
-    return networks, reactions
 end
 
 function synthesize_networks(

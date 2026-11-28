@@ -179,7 +179,7 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
         solver, node, input_rules, output_rules, unknown_rules
     )
 
-    terminal_node = findfirst(==(:(Vector{Molecule}())), solver.grammar.rules)
+    terminal_node = findfirst(==(:(Vector{Molecule}())), solver.grammar.rules)::Int
 
     if found_places.satisfied
         HerbConstraints.deactivate!(solver, c)
@@ -194,7 +194,7 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
         if length(found_places.input_holes) == 0
             HerbConstraints.set_infeasible!(solver)
         elseif length(found_places.input_holes) == 1
-            path = get_path(node, found_places.input_holes[1])
+            path = get_path(node, found_places.input_holes[1])::Vector{Int}
             remove!(solver, path, terminal_node)
         end
     end
@@ -203,7 +203,7 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
         if length(found_places.output_holes) == 0
             HerbConstraints.set_infeasible!(solver)
         elseif length(found_places.output_holes) == 1
-            path = get_path(node, found_places.output_holes[1])
+            path = get_path(node, found_places.output_holes[1])::Vector{Int}
             remove!(solver, path, terminal_node)
         end
     end
@@ -213,11 +213,11 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
     end
 
     if length(found_places.input_holes) == 1 && length(found_places.output_holes) == 0
-        path = get_path(node, found_places.input_holes[1])
+        path = get_path(node, found_places.input_holes[1])::Vector{Int}
         remove!(solver, path, terminal_node)
     end
     if length(found_places.input_holes) == 0 && length(found_places.output_holes) == 1
-        path = get_path(node, found_places.output_holes[1])
+        path = get_path(node, found_places.output_holes[1])::Vector{Int}
         remove!(solver, path, terminal_node)
     end
 end

@@ -220,7 +220,7 @@ function from_SMILES(smiles::String)
     atoms = Atom[]
     atom_matches = collect(eachmatch(r"\[(.*?)\]", smiles))
     for regmatch::RegexMatch in atom_matches
-        atom_name = regmatch.captures[1]  # Get the content inside brackets
+        atom_name = String(regmatch.captures[1]::AbstractString)  # Get the content inside brackets
         is_aromatic = islowercase(atom_name[1])
         push!(atoms, Atom("[" * uppercasefirst(atom_name) * "]", is_aromatic))
     end

@@ -96,7 +96,8 @@ function make_fragment_custom_explicit(smiles::String)::Tuple{Int, Expr, Expr}
 
     # Extract entry digit
     entry_m = match(r"^\[(\d+)\*\]", result_smile)
-    entry_digit = entry_m === nothing ? "X" : entry_m.captures[1]
+    isnothing(entry_m) && throw(ArgumentError("Fragment has no entry point: $smiles"))
+    entry_digit = entry_m.captures[1]::AbstractString
 
     result_smile = replace(result_smile, r"^\[\d+\*\][-=≡]?" => "")
     result_smile = replace(

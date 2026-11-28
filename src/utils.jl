@@ -57,10 +57,10 @@ end
 function get_node_type(
         grammar::AbstractGrammar, node::Union{AbstractUniformHole, AbstractHole}
 )
-    return grammar.types[findfirst(node.domain)]
+    return grammar.types[findfirst(node.domain)]::Union{Symbol, Nothing}
 end
 function get_node_type(grammar::AbstractGrammar, node::RuleNode)
-    return grammar.types[node.ind]
+    return grammar.types[node.ind]::Union{Symbol, Nothing}
 end
 
 function c_remove_all_but!(set::HerbConstraints.StateSparseSet, vals::Vector{Int})::Bool
@@ -188,7 +188,7 @@ function custom_shorthand2rulenode(ex::Expr)
         @capture(x, holetype_[Bool[domain__]]{children__}) ||
             @capture(x, holetype_[domain__]{children__}) ||
             return x
-        hole_constructor = _get_hole_name(holetype)
+        hole_constructor = HerbCore._get_hole_name(holetype)
         return :($hole_constructor(BitVector([$(domain...)]), {$(children...)}))
     end
 
@@ -199,7 +199,7 @@ function custom_shorthand2rulenode(ex::Expr)
         @capture(x, holetype_Symbol[Bool[domain__]]) ||
             @capture(x, holetype_Symbol[domain__]) ||
             return x
-        hole_constructor = _get_hole_name(holetype)
+        hole_constructor = HerbCore._get_hole_name(holetype)
         return :($hole_constructor(BitVector([$(domain...)])))
     end
 

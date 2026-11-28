@@ -23,9 +23,9 @@ function add_reaction_constraints!(
         settings::SynthesizerSettings = SynthesizerSettings(),
         complete_grammar::Bool = true
 )
-    reaction = findfirst(==(:(Reaction(molecule_list, molecule_list))), grammar.rules)
-    cons = findfirst(==(:(vcat([molecule], molecule_list))), grammar.rules)
-    empty = findfirst(==(:(Vector{Molecule}())), grammar.rules)
+    reaction = findfirst(==(:(Reaction(molecule_list, molecule_list))), grammar.rules)::Int
+    cons = findfirst(==(:(vcat([molecule], molecule_list))), grammar.rules)::Int
+    empty = findfirst(==(:(Vector{Molecule}())), grammar.rules)::Int
 
     # Makes sure that there is at least one molecule in the reaction
     addconstraint!(grammar, Forbidden(RuleNode(reaction, [RuleNode(empty), VarNode(:c)])))
@@ -43,7 +43,7 @@ function add_reaction_constraints!(
 
         # Without required molecules the required rule is forbidden (see `network_grammar`)
         if haskey(grammar.bytype, :required_molecule)
-            required = findfirst(==(:(vcat([required_molecule], molecule_list))), grammar.rules)
+            required = findfirst(==(:(vcat([required_molecule], molecule_list))), grammar.rules)::Int
             # Makes sure that the required molecule is always at the front of the list
             addconstraint!(grammar, ordered_pair(required, required))
             addconstraint!(grammar, ordered_pair(cons, required))
@@ -123,16 +123,6 @@ function reaction_grammar(
             end
         end
     end
-
-    return grammar
-end
-
-function reaction_grammar(
-        atoms::Vector{String}; settings::SynthesizerSettings = SynthesizerSettings()
-)
-    grammar = reaction_grammar_rules()
-    merge_grammars!(grammar, SMILES_grammar(atoms; settings = settings))
-    add_reaction_constraints!(grammar; settings = settings, complete_grammar = true)
 
     return grammar
 end

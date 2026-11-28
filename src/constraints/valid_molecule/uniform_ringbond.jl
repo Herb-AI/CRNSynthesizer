@@ -7,7 +7,7 @@ end
 
 import Base.==
 function ==(a::localUniformRingbonds, b::localUniformRingbonds)
-    return a.path == b.path && a.ringbonds == b.ringbonds
+    return a.path == b.path && a.ringbond_paths == b.ringbond_paths
 end
 
 import Base.hash
@@ -16,7 +16,7 @@ function hash(a::localUniformRingbonds, h::UInt)
 end
 
 function HerbConstraints.shouldschedule(
-        solver::Solver, constraint::localUniformRingbonds, path::Vector{Int}
+        solver::UniformSolver, constraint::localUniformRingbonds, path::Vector{Int}
 )::Bool
     # Check if the update was in a ringbond
     for ringbond_path in [x[1] for x in constraint.ringbond_paths]
@@ -66,7 +66,7 @@ function get_ringbond_bond_info(
     return ringbond_path, bond_rules
 end
 
-function HerbConstraints.propagate!(solver::Solver, constraint::localUniformRingbonds)
+function HerbConstraints.propagate!(solver::UniformSolver, constraint::localUniformRingbonds)
 
     # TODO: make dynamic; TEMP: restrict max ringbonds digit to 9
     max_ringbond_grammar = 2
@@ -439,7 +439,7 @@ function get_ringbond_paths(
                     # Parse trailing ringbonds
                     m_suffix = match(r"((?:[-=≡]?\d+)+)$", arg)
                     if m_suffix !== nothing
-                        suffix = m_suffix.captures[1]
+                        suffix = m_suffix.captures[1]::AbstractString
                         for m_digit in eachmatch(r"\d+", suffix)
                             digit_val = parse(Int, m_digit.match)
                             if haskey(digit_to_virtual_atom, digit_val)
@@ -552,7 +552,7 @@ function get_ringbond_paths(
 end
 
 function post_ringbond_constraints!(
-        solver::Solver, path::Vector{Int}, grammar_data::GrammarData
+        solver::UniformSolver, path::Vector{Int}, grammar_data::GrammarData
 )
     # Get the ringbonds underneath the current path
     ringbond_paths, incompatible_groups, _ = get_ringbond_paths(solver, path)

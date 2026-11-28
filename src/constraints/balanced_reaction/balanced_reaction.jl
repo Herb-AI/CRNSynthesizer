@@ -332,25 +332,6 @@ function HerbConstraints.shouldschedule(
     return false
 end
 
-function count_atoms(solver::Solver, paths::Vector{Vector{Int}})::OrderedDict{String, Int}
-    result = OrderedDict{String, Int}()
-    for path in paths
-        node = get_node_at_location(solver, path)
-        type = get_node_type(solver.grammar, node)
-
-        if type == :molecule
-            if isfilled(node)
-                rule = solver.grammar.rules[HerbCore.get_rule(node)]
-                result = mergewith(+, result, count_atoms(rule))
-            else
-                return nothing
-            end
-        end
-    end
-
-    return result
-end
-
 function get_possibilities(
         solver::Solver,
         paths::Vector{Vector{Int}};

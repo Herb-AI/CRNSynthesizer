@@ -110,7 +110,7 @@ function HerbConstraints.propagate!(solver::Solver, constraint::LocalContainsRea
                 end
             end
         end
-        if length(required_indices) == 0
+        if isempty(something(required_indices))
             # If there are no matching indices, the constraint is infeasible
             HerbConstraints.set_infeasible!(solver)
             return nothing

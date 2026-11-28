@@ -54,7 +54,7 @@ function HerbConstraints.on_new_node(
             constraint = GenericAtomConnections(path, constraint.grammar_data)
             HerbConstraints.post!(solver, constraint)
         end
-    else
+    elseif solver isa UniformSolver
         node = get_node_at_location(solver, path)
         grammar = solver.grammar
 
