@@ -21,7 +21,7 @@ end
 function get_package_versions()
     synrxn_version = "unknown"
     try
-        conda_path = joinpath(@__DIR__, "..", "CondaPkg.toml")
+        conda_path = joinpath(@__DIR__, "CondaPkg.toml")
         if isfile(conda_path)
             conda_toml = TOML.parsefile(conda_path)
             if haskey(conda_toml, "pip") && haskey(conda_toml["pip"], "deps")
@@ -35,7 +35,6 @@ function get_package_versions()
     end
     return "synrxn==$synrxn_version"
 end
-
 
 function get_boxplot_positions_and_width(i::Int, N::Int; total_span::Float64 = 0.44)
     W = total_span / N
@@ -56,14 +55,14 @@ function plot_success_rate_helper(
         (true, "none", "w/ BRICS, no similarity"),
         (true, "tanimoto", "w/ BRICS, Tanimoto")
     ]
-    
+
     active_groups = filter(g -> g[2] in metrics, all_groups)
     N = length(active_groups)
     M = length(datasets)
-    
+
     val_matrix = zeros(M, N)
     count_matrix = zeros(Int, M, N)
-    
+
     for j in 1:M
         summary_df = summary_dfs[j]
         for (i, g) in enumerate(active_groups)
@@ -82,7 +81,7 @@ function plot_success_rate_helper(
     )
     colors = reshape([color_map[g[3]] for g in active_groups], 1, N)
     labels = reshape([g[3] for g in active_groups], 1, N)
-    
+
     if is_paper
         legend_pos = :outertop
         p_kwargs = (
@@ -105,18 +104,19 @@ function plot_success_rate_helper(
         )
         annot_fontsize = 10
     end
-    
+
     annots = Matrix{Plots.PlotText}(undef, M, N)
     for j in 1:M
         for i in 1:N
             val = val_matrix[j, i]
             count = count_matrix[j, i]
-            annots[j, i] = Plots.text("$(round(Int, val))%", annot_fontsize, :left, :bottom, rotation=60)
+            annots[j, i] = Plots.text(
+                "$(round(Int, val))%", annot_fontsize, :left, :bottom, rotation = 60)
         end
     end
-    
+
     x_ticks = ["$(datasets[j])\n($(num_problems[j]))" for j in 1:M]
-    
+
     p = groupedbar(
         x_ticks,
         val_matrix,
@@ -146,7 +146,7 @@ function plot_missing_molecule_success_rate_helper(
 )
     M = length(datasets)
     val_matrix = [success_rates_without success_rates_with] # M x 2
-    
+
     if is_paper
         p_kwargs = (
             size = (1050, 950),
@@ -167,15 +167,17 @@ function plot_missing_molecule_success_rate_helper(
         )
         annot_fontsize = 10
     end
-    
+
     annots = Matrix{Plots.PlotText}(undef, M, 2)
     for j in 1:M
-        annots[j, 1] = Plots.text("$(round(success_rates_without[j]; digits=1))%", annot_fontsize, :center, :bottom)
-        annots[j, 2] = Plots.text("$(round(success_rates_with[j]; digits=1))%", annot_fontsize, :center, :bottom)
+        annots[j, 1] = Plots.text("$(round(success_rates_without[j]; digits=1))%",
+            annot_fontsize, :center, :bottom)
+        annots[j, 2] = Plots.text(
+            "$(round(success_rates_with[j]; digits=1))%", annot_fontsize, :center, :bottom)
     end
-    
+
     x_ticks = ["$(datasets[j])\n($(num_problems[j]))" for j in 1:M]
-    
+
     p = groupedbar(
         x_ticks,
         val_matrix,
@@ -198,9 +200,9 @@ end
 
 function plot_comparison_boxplot_helper(
         output_dir::String, succ_rxn_dfs::Vector{DataFrame},
-        metrics::Vector{String}, col_name::Symbol, ylabel_str::String, 
+        metrics::Vector{String}, col_name::Symbol, ylabel_str::String,
         filename::String, title_str::String, datasets::Vector{String};
-        is_log_scale::Bool=false, val_digits::Int=1, val_suffix::String="",
+        is_log_scale::Bool = false, val_digits::Int = 1, val_suffix::String = "",
         is_paper::Bool = false, y_cap::Union{Real, Nothing} = nothing,
         legend_position = nothing, legend_columns = nothing
 )
@@ -210,13 +212,13 @@ function plot_comparison_boxplot_helper(
         (true, "none", "w/ BRICS, no similarity", "#56B4E9"),
         (true, "tanimoto", "w/ BRICS, Tanimoto", "#0072B2")
     ]
-    
+
     active_groups = filter(g -> g[2] in metrics, all_groups)
     N = length(active_groups)
     M = length(datasets)
-    
+
     total_span = is_paper ? 0.95 : 0.44
-    
+
     if is_paper
         legend_pos = legend_position !== nothing ? legend_position : :bottom
         p_kwargs = (
@@ -239,7 +241,7 @@ function plot_comparison_boxplot_helper(
         )
         annot_fontsize = 7
     end
-    
+
     p = boxplot(
         xticks = (1:M, datasets),
         xlims = (1 - total_span / 2, M + total_span / 2),
@@ -250,21 +252,24 @@ function plot_comparison_boxplot_helper(
         yscale = is_log_scale ? :log10 : :identity;
         p_kwargs...
     )
-    
+
     # Pre-populate legend entries to guarantee the correct legend order
     for g in active_groups
         boxplot!(p, Float64[], Float64[], label = g[3], color = g[4],
-            seriestype = :shape, fillalpha = 0.7, linecolor = :black, linewidth = is_paper ? 3.5 : 1.2)
+            seriestype = :shape, fillalpha = 0.7, linecolor = :black, linewidth = is_paper ?
+                                                                                  3.5 : 1.2)
     end
-    
+
     max_val = 0.0
-    
+
     for j in 1:M
         succ_rxn_df = succ_rxn_dfs[j]
         xs, bar_w = get_boxplot_positions_and_width(j, N; total_span = total_span)
         for (idx, g) in enumerate(active_groups)
             use_frag, metric, label, col = g
-            sub_df = filter(r -> r.similarity_metric == metric && r.use_fragments == use_frag, succ_rxn_df)
+            sub_df = filter(
+                r -> r.similarity_metric == metric &&
+                     r.use_fragments == use_frag, succ_rxn_df)
             vals = sub_df[!, col_name]
             if !isempty(vals)
                 boxplot!(p, fill(xs[idx], length(vals)), vals,
@@ -274,7 +279,7 @@ function plot_comparison_boxplot_helper(
             end
         end
     end
-    
+
     if max_val == 0.0
         annotate!(p, (M + 1) / 2, is_log_scale ? 1.0 : 0.5, text("No successful runs", 10, :center))
         savefig(p, joinpath(output_dir, filename))
@@ -285,7 +290,7 @@ function plot_comparison_boxplot_helper(
     y_min = is_log_scale ? 0.5 : 0
     final_y_max = y_cap !== nothing ? y_cap : max_val * y_max_multiplier
     boxplot!(p, ylimits = (y_min, final_y_max))
-    
+
     if !is_paper
         annot_y = is_log_scale ? max_val * 1.5 : max_val * 1.15
         for j in 1:M
@@ -293,11 +298,14 @@ function plot_comparison_boxplot_helper(
             xs, _ = get_boxplot_positions_and_width(j, N; total_span = total_span)
             for (idx, g) in enumerate(active_groups)
                 use_frag, metric, label, col = g
-                sub_df = filter(r -> r.similarity_metric == metric && r.use_fragments == use_frag, succ_rxn_df)
+                sub_df = filter(
+                    r -> r.similarity_metric == metric &&
+                         r.use_fragments == use_frag, succ_rxn_df)
                 vals = sub_df[!, col_name]
                 if !isempty(vals)
                     annotate!(p, xs[idx], annot_y,
-                        text("Avg: $(round(mean(vals); digits=val_digits))$(val_suffix)", annot_fontsize, :center, :bottom))
+                        text("Avg: $(round(mean(vals); digits=val_digits))$(val_suffix)",
+                            annot_fontsize, :center, :bottom))
                 end
             end
         end
@@ -310,14 +318,14 @@ function plot_missing_molecule_boxplot_helper(
         output_dir::String,
         runtimes_or_mols_by_dataset::Vector,
         ylabel_str::String, filename::String, title_str::String,
-        datasets::Vector{String}; val_digits::Int=1, val_suffix::String="",
+        datasets::Vector{String}; val_digits::Int = 1, val_suffix::String = "",
         is_paper::Bool = false, y_cap::Union{Real, Nothing} = nothing
 )
     M = length(datasets)
     N = 2
-    
+
     total_span = is_paper ? 0.95 : 0.44
-    
+
     if is_paper
         p_kwargs = (
             size = (1050, 950),
@@ -338,7 +346,7 @@ function plot_missing_molecule_boxplot_helper(
         )
         annot_fontsize = 8
     end
-    
+
     p = boxplot(
         xticks = (1:M, datasets),
         xlims = (1 - total_span / 2, M + total_span / 2),
@@ -349,60 +357,67 @@ function plot_missing_molecule_boxplot_helper(
         p_kwargs...
     )
     boxplot!(p, Float64[], Float64[], label = "base grammar", color = "#E69F00",
-        seriestype = :shape, fillalpha = 0.7, linecolor = :black, linewidth = is_paper ? 3.5 : 1.2)
+        seriestype = :shape, fillalpha = 0.7, linecolor = :black, linewidth = is_paper ?
+                                                                              3.5 : 1.2)
     boxplot!(p, Float64[], Float64[], label = "with BRICS fragments", color = "#0072B2",
-        seriestype = :shape, fillalpha = 0.7, linecolor = :black, linewidth = is_paper ? 3.5 : 1.2)
-        
+        seriestype = :shape, fillalpha = 0.7, linecolor = :black, linewidth = is_paper ?
+                                                                              3.5 : 1.2)
+
     max_val = 0.0
-    
+
     for j in 1:M
         data_dict = runtimes_or_mols_by_dataset[j]
         xs, bar_w = get_boxplot_positions_and_width(j, N; total_span = total_span)
-        
+
         vals_without = data_dict[false]
         vals_with = data_dict[true]
-        
+
         if !isempty(vals_without)
             boxplot!(p, fill(xs[1], length(vals_without)), vals_without,
-                label = "", color = "#E69F00", fillalpha = 0.7, bar_width = bar_w, linecolor = :black, linewidth = is_paper ? 3.5 : 1.2)
+                label = "", color = "#E69F00", fillalpha = 0.7, bar_width = bar_w,
+                linecolor = :black, linewidth = is_paper ? 3.5 : 1.2)
             max_val = max(max_val, maximum(vals_without))
         end
         if !isempty(vals_with)
             boxplot!(p, fill(xs[2], length(vals_with)), vals_with,
-                label = "", color = "#0072B2", fillalpha = 0.7, bar_width = bar_w, linecolor = :black, linewidth = is_paper ? 3.5 : 1.2)
+                label = "", color = "#0072B2", fillalpha = 0.7, bar_width = bar_w,
+                linecolor = :black, linewidth = is_paper ? 3.5 : 1.2)
             max_val = max(max_val, maximum(vals_with))
         end
     end
-    
+
     max_val = max_val == 0.0 ? 1.0 : max_val
     max_val_multiplier = is_paper ? 1.4 : 1.3
     final_y_max = y_cap !== nothing ? y_cap : max_val * max_val_multiplier
     boxplot!(p, ylimits = (0, final_y_max))
-    
+
     if !is_paper
         for j in 1:M
             data_dict = runtimes_or_mols_by_dataset[j]
             xs, _ = get_boxplot_positions_and_width(j, N; total_span = total_span)
-            
+
             vals_without = data_dict[false]
             vals_with = data_dict[true]
-            
+
             if !isempty(vals_without)
                 annotate!(p, xs[1], max_val * 1.15,
-                    text("Avg: $(round(mean(vals_without); digits=val_digits))$(val_suffix)", annot_fontsize, :center, :bottom))
+                    text(
+                        "Avg: $(round(mean(vals_without); digits=val_digits))$(val_suffix)",
+                        annot_fontsize, :center, :bottom))
             else
                 annotate!(p, xs[1], max_val * 1.15, text("N/A", annot_fontsize, :center, :bottom))
             end
-            
+
             if !isempty(vals_with)
                 annotate!(p, xs[2], max_val * 1.15,
-                    text("Avg: $(round(mean(vals_with); digits=val_digits))$(val_suffix)", annot_fontsize, :center, :bottom))
+                    text("Avg: $(round(mean(vals_with); digits=val_digits))$(val_suffix)",
+                        annot_fontsize, :center, :bottom))
             else
                 annotate!(p, xs[2], max_val * 1.15, text("N/A", annot_fontsize, :center, :bottom))
             end
         end
     end
-    
+
     savefig(p, joinpath(output_dir, filename))
 end
 
@@ -432,19 +447,25 @@ function compute_summary_df(results_df::DataFrame)
     end
 end
 
-function compute_missing_molecule_success_stats(missing_molecule_synthesis_stats::Dict{Bool, Dict{Symbol, Any}})
+function compute_missing_molecule_success_stats(missing_molecule_synthesis_stats::Dict{
+        Bool, Dict{Symbol, Any}})
     synthesis_eval_limit = length(missing_molecule_synthesis_stats[true][:successes])
-    
+
     succ_count_without = sum(missing_molecule_synthesis_stats[false][:successes])
     succ_count_with = sum(missing_molecule_synthesis_stats[true][:successes])
-    
-    success_without = succ_count_without / max(1, length(missing_molecule_synthesis_stats[false][:successes])) * 100
-    success_with = succ_count_with / max(1, length(missing_molecule_synthesis_stats[true][:successes])) * 100
-    
-    return synthesis_eval_limit, succ_count_without, succ_count_with, success_without, success_with
+
+    success_without = succ_count_without /
+                      max(1, length(missing_molecule_synthesis_stats[false][:successes])) *
+                      100
+    success_with = succ_count_with /
+                   max(1, length(missing_molecule_synthesis_stats[true][:successes])) * 100
+
+    return synthesis_eval_limit, succ_count_without, succ_count_with, success_without,
+    success_with
 end
 
-function compute_unsynthesised_sizes_df(dataset::String, missing_molecule_synthesis_stats::Dict{Bool, Dict{Symbol, Any}})
+function compute_unsynthesised_sizes_df(
+        dataset::String, missing_molecule_synthesis_stats::Dict{Bool, Dict{Symbol, Any}})
     sizes_with = missing_molecule_synthesis_stats[true][:unfeasible_sizes]
     sizes_without = missing_molecule_synthesis_stats[false][:unfeasible_sizes]
 
@@ -452,23 +473,34 @@ function compute_unsynthesised_sizes_df(dataset::String, missing_molecule_synthe
     total_without = length(sizes_without)
 
     pct_le_3_with = total_with > 0 ? count(s -> s <= 3, sizes_with) / total_with * 100 : 0.0
-    pct_4_6_with = total_with > 0 ? count(s -> 4 <= s <= 6, sizes_with) / total_with * 100 : 0.0
-    pct_7_9_with = total_with > 0 ? count(s -> 7 <= s <= 9, sizes_with) / total_with * 100 : 0.0
-    pct_ge_10_with = total_with > 0 ? count(s -> s >= 10, sizes_with) / total_with * 100 : 0.0
+    pct_4_6_with = total_with > 0 ? count(s -> 4 <= s <= 6, sizes_with) / total_with * 100 :
+                   0.0
+    pct_7_9_with = total_with > 0 ? count(s -> 7 <= s <= 9, sizes_with) / total_with * 100 :
+                   0.0
+    pct_ge_10_with = total_with > 0 ? count(s -> s >= 10, sizes_with) / total_with * 100 :
+                     0.0
 
-    pct_le_3_without = total_without > 0 ? count(s -> s <= 3, sizes_without) / total_without * 100 : 0.0
-    pct_4_6_without = total_without > 0 ? count(s -> 4 <= s <= 6, sizes_without) / total_without * 100 : 0.0
-    pct_7_9_without = total_without > 0 ? count(s -> 7 <= s <= 9, sizes_without) / total_without * 100 : 0.0
-    pct_ge_10_without = total_without > 0 ? count(s -> s >= 10, sizes_without) / total_without * 100 : 0.0
+    pct_le_3_without = total_without > 0 ?
+                       count(s -> s <= 3, sizes_without) / total_without * 100 : 0.0
+    pct_4_6_without = total_without > 0 ?
+                      count(s -> 4 <= s <= 6, sizes_without) / total_without * 100 : 0.0
+    pct_7_9_without = total_without > 0 ?
+                      count(s -> 7 <= s <= 9, sizes_without) / total_without * 100 : 0.0
+    pct_ge_10_without = total_without > 0 ?
+                        count(s -> s >= 10, sizes_without) / total_without * 100 : 0.0
 
     return DataFrame(
         Symbol("Dataset") => [dataset, dataset],
         Symbol("Methodology") => ["Base Molecule Grammar", "with BRICS Fragments"],
         Symbol("TotalUnsynthesised") => [total_without, total_with],
-        Symbol("SizeLE3") => [round(pct_le_3_without; digits=1), round(pct_le_3_with; digits=1)],
-        Symbol("Size4to6") => [round(pct_4_6_without; digits=1), round(pct_4_6_with; digits=1)],
-        Symbol("Size7to9") => [round(pct_7_9_without; digits=1), round(pct_7_9_with; digits=1)],
-        Symbol("SizeGE10") => [round(pct_ge_10_without; digits=1), round(pct_ge_10_with; digits=1)]
+        Symbol("SizeLE3") =>
+            [round(pct_le_3_without; digits = 1), round(pct_le_3_with; digits = 1)],
+        Symbol("Size4to6") =>
+            [round(pct_4_6_without; digits = 1), round(pct_4_6_with; digits = 1)],
+        Symbol("Size7to9") =>
+            [round(pct_7_9_without; digits = 1), round(pct_7_9_with; digits = 1)],
+        Symbol("SizeGE10") =>
+            [round(pct_ge_10_without; digits = 1), round(pct_ge_10_with; digits = 1)]
     )
 end
 
@@ -530,8 +562,10 @@ function generate_plots(
     CSV.write(joinpath(run_dir, "summary.csv"), summary_df)
 
     # 3. Bar plot & CSV: Success rate of missing molecule synthesis subproblem
-    synthesis_eval_limit, succ_count_without, succ_count_with, success_without, success_with = 
-        compute_missing_molecule_success_stats(missing_molecule_synthesis_stats)
+    synthesis_eval_limit, succ_count_without,
+    succ_count_with,
+    success_without,
+    success_with = compute_missing_molecule_success_stats(missing_molecule_synthesis_stats)
 
     success_rate_df = DataFrame(
         Use_Fragments = ["base grammar", "with BRICS fragments"],
@@ -569,7 +603,7 @@ function generate_plots(
     plot_missing_molecule_boxplot_helper(
         run_dir, [runtimes_dict], "Runtime (s)", "missing_molecule_synthesis_average_runtime.svg",
         "Missing Molecule Synthesis (SynRXN rbl)\nRuntime of Successful Molecule Syntheses",
-        [dataset]; val_digits=2, val_suffix="s", is_paper=false
+        [dataset]; val_digits = 2, val_suffix = "s", is_paper = false
     )
 
     # 6. Box plot & CSV: Number of molecules synthesized
@@ -589,7 +623,7 @@ function generate_plots(
     plot_missing_molecule_boxplot_helper(
         run_dir, [mols_dict], "Molecules Synthesised", "average_molecules_synthesized.svg",
         "Missing Molecule Synthesis (SynRXN rbl)\nNumber of Molecules Synthesised until All Targets Found for Successful Problems",
-        [dataset]; val_digits=1, val_suffix="", is_paper=false
+        [dataset]; val_digits = 1, val_suffix = "", is_paper = false
     )
 
     # 7. Box plots & CSV: Reactions synthesized per metric
@@ -600,10 +634,12 @@ function generate_plots(
     avg_rxns_without = Float64[]
     for m in metrics_order
         sub_df_with = filter(r -> r.similarity_metric == m && r.use_fragments == true, succ_rxn_df)
-        push!(avg_rxns_with, isempty(sub_df_with) ? 0.0 : mean(sub_df_with.reactions_synthesized))
-        
+        push!(avg_rxns_with, isempty(sub_df_with) ? 0.0 :
+                             mean(sub_df_with.reactions_synthesized))
+
         sub_df_without = filter(r -> r.similarity_metric == m && r.use_fragments == false, succ_rxn_df)
-        push!(avg_rxns_without, isempty(sub_df_without) ? 0.0 : mean(sub_df_without.reactions_synthesized))
+        push!(avg_rxns_without, isempty(sub_df_without) ? 0.0 :
+                                mean(sub_df_without.reactions_synthesized))
     end
     df_rxns_comp = DataFrame(
         Similarity_Metric = metrics_order,
@@ -617,16 +653,17 @@ function generate_plots(
         "average_reactions_synthesized.svg",
         "Reaction Rebalancing (SynRXN rbl)\nNumber of Reactions Synthesised Until Target Found for Successful Problems",
         [dataset];
-        is_log_scale=true, val_digits=1, val_suffix="", is_paper=false
+        is_log_scale = true, val_digits = 1, val_suffix = "", is_paper = false
     )
 
     # 8. Success Rate Comparison Plots
     # All metrics combined
     plot_success_rate_helper(
-        run_dir, [dataset], [synthesis_eval_limit], [summary_df], metrics_order, "synthesis_success_rate.svg";
-        is_paper=false
+        run_dir, [dataset], [synthesis_eval_limit], [summary_df],
+        metrics_order, "synthesis_success_rate.svg";
+        is_paper = false
     )
-    
+
     # 9. Runtime Comparison Plots
     # All metrics combined
     plot_comparison_boxplot_helper(
@@ -634,7 +671,7 @@ function generate_plots(
         "synthesis_average_time.svg",
         "Reaction Rebalancing (SynRXN rbl)\nRuntime of Successful Reaction Syntheses",
         [dataset];
-        is_log_scale=false, val_digits=2, val_suffix="s", is_paper=false
+        is_log_scale = false, val_digits = 2, val_suffix = "s", is_paper = false
     )
 
     # 11. Save corresponding CSV comparison tables

@@ -55,8 +55,8 @@ function get_iterator(
             grammar, starting_element, max_depth = settings.max_depth)
         DepthFirst => return DFSIterator(
             grammar, starting_element, max_depth = settings.max_depth)
-        BottomUp => return BUIterator(
-            grammar, starting_element, max_depth = settings.max_depth)
+        # src/iterators/bottom_up.jl is not included: it does not build against HerbSearch 1.0
+        BottomUp => throw(ArgumentError("The BottomUp iterator is not supported"))
     end
 end
 

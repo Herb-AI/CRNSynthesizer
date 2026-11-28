@@ -171,15 +171,15 @@ function get_valences_from_molecules(molecules::Vector{Molecule})::OrderedDict{S
             throw(ArgumentError(string("Invalid input molecule: ", to_SMILES(mol))))
         end
 
-        mf_mol = MoleculeFlow.mol_from_smiles(mol.canonical_smiles)
-        if isnothing(mf_mol) || !mf_mol.valid
+        rd_mol = @pyconst(pyimport("rdkit.Chem").MolFromSmiles)(mol.canonical_smiles)
+        if pyis(rd_mol, pybuiltins.None)
             throw(ArgumentError(string("Invalid input molecule: ", to_SMILES(mol))))
         end
-        mf_mol = MoleculeFlow.add_hs(mf_mol)
 
-        for a in MoleculeFlow.get_atoms(mf_mol)
-            symbol = MoleculeFlow.get_symbol(a)
-            charge = MoleculeFlow.get_formal_charge(a)
+        # Per-atom Python calls are fine here: this runs once per input molecule, not in the search
+        for a in @pyconst(pyimport("rdkit.Chem").AddHs)(rd_mol).GetAtoms()
+            symbol = pyconvert(String, a.GetSymbol())
+            charge = pyconvert(Int, a.GetFormalCharge())
 
             name = if charge == 0
                 "[$symbol]"
@@ -192,7 +192,7 @@ function get_valences_from_molecules(molecules::Vector{Molecule})::OrderedDict{S
             else
                 "[$symbol$charge]"
             end
-            valences[name] = MoleculeFlow.get_valence(a)
+            valences[name] = pyconvert(Int, a.GetTotalValence())
         end
     end
     return valences
@@ -220,7 +220,7 @@ function from_SMILES(smiles::String)
     atoms = Atom[]
     atom_matches = collect(eachmatch(r"\[(.*?)\]", smiles))
     for regmatch::RegexMatch in atom_matches
-        atom_name = regmatch.captures[1]  # Get the content inside brackets
+        atom_name = String(regmatch.captures[1]::AbstractString)  # Get the content inside brackets
         is_aromatic = islowercase(atom_name[1])
         push!(atoms, Atom("[" * uppercasefirst(atom_name) * "]", is_aromatic))
     end
@@ -330,15 +330,17 @@ function from_SMILES(smiles::String)
         i = nextind(processed_smiles, i)
     end
 
-    mol = RDKitMinimalLib.get_mol(replace(smiles, "≡" => "#"))
-    if isnothing(mol)
+    Chem = @pyconst(pyimport("rdkit.Chem"))
+    to_bytes = @pyconst(pyimport("rdkit.DataStructs").BitVectToBinaryText)
+    morgan = @pyconst(pyimport("rdkit.Chem.rdFingerprintGenerator").GetMorganGenerator(
+        radius = 2, fpSize = 1024))
+    mol = Chem.MolFromSmiles(replace(smiles, "≡" => "#"))
+    if pyis(mol, pybuiltins.None)
         throw(ArgumentError("Invalid molecule: $smiles"))
     end
-    canonical_smiles = isnothing(mol) ? smiles : RDKitMinimalLib.get_smiles(mol)
-    fingerprint = isnothing(mol) ? UInt8[] : RDKitMinimalLib.get_rdkit_fp_as_bytes(mol)
-    morgan_fingerprint = isnothing(mol) ? UInt8[] :
-                         RDKitMinimalLib.get_morgan_fp_as_bytes(
-        mol, Dict{String, Any}("radius" => 2, "nBits" => 1024))
+    canonical_smiles = pyconvert(String, Chem.MolToSmiles(mol))
+    fingerprint = pyconvert(Vector{UInt8}, to_bytes(Chem.RDKFingerprint(mol)))
+    morgan_fingerprint = pyconvert(Vector{UInt8}, to_bytes(morgan.GetFingerprint(mol)))
     return Molecule(atoms, bonds, canonical_smiles, fingerprint, morgan_fingerprint)
 end
 

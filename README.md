@@ -15,12 +15,15 @@ dev .
 ```
 
 ### Running Benchmarks
-To run the provided benchmarks, use Julia from the command line:
+The benchmarks have their own environment in `benchmark/`. Set it up once, then run them from the project root:
 
 ```sh
-julia benchmark/accuracy.jl
-julia benchmark/feasibility.jl
+julia --project=benchmark -e 'using Pkg; Pkg.instantiate()'
+julia --project=benchmark benchmark/accuracy.jl
+julia --project=benchmark benchmark/feasibility.jl
 ```
+
+`benchmark/checks.jl` runs Aqua and JET on the simulator extension and the benchmark scripts (about 7 minutes): `julia --project=benchmark benchmark/checks.jl`.
 
 <!-- ### Running a Search for Your Own Measurements
 To use CRNSynthesizer with your own (partial) measurements:

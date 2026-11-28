@@ -7,7 +7,7 @@ end
 
 import Base.==
 function ==(a::localUniformRingbonds, b::localUniformRingbonds)
-    return a.path == b.path && a.ringbonds == b.ringbonds
+    return a.path == b.path && a.ringbond_paths == b.ringbond_paths
 end
 
 import Base.hash
@@ -16,7 +16,7 @@ function hash(a::localUniformRingbonds, h::UInt)
 end
 
 function HerbConstraints.shouldschedule(
-        solver::Solver, constraint::localUniformRingbonds, path::Vector{Int}
+        solver::UniformSolver, constraint::localUniformRingbonds, path::Vector{Int}
 )::Bool
     # Check if the update was in a ringbond
     for ringbond_path in [x[1] for x in constraint.ringbond_paths]
@@ -66,7 +66,7 @@ function get_ringbond_bond_info(
     return ringbond_path, bond_rules
 end
 
-function HerbConstraints.propagate!(solver::Solver, constraint::localUniformRingbonds)
+function HerbConstraints.propagate!(solver::UniformSolver, constraint::localUniformRingbonds)
 
     # TODO: make dynamic; TEMP: restrict max ringbonds digit to 9
     max_ringbond_grammar = 2
@@ -188,7 +188,6 @@ function HerbConstraints.propagate!(solver::Solver, constraint::localUniformRing
     end
     # println("Filled pairs: ", filled_atom_pairs)
 end
-
 
 function get_ringbond_paths(
         solver::UniformSolver,
@@ -387,7 +386,7 @@ function get_ringbond_paths(
                 if arg isa String # Parse chunk
                     if virtual_atom_count > 0 # Ringbonds and children can only be postprocessed
                         push!(saved_atom_ringbonds, copy(atom_ringbonds))
-                        
+
                         chunk_last_atom = current_atom_id # Get id of the last atom in the previous chunk
                         parent_id = get(parent_atom, chunk_last_atom, 0) # Get its parent id
                         if parent_id == 0 # If it has no parent, forbid the forbidden group from get_ringbond_paths argument
@@ -395,7 +394,7 @@ function get_ringbond_paths(
                         else # Otherwise, forbid the ringbonds from the parent chunk, if applicable
                             chunk_fg = get(atom_holes, parent_id, Vector{Vector{Int}}())
                         end
-                        
+
                         # Save the ringbonds from this chunk as holes for its children chunks
                         atom_holes[chunk_last_atom] = [x[1] for x in atom_ringbonds]
                         # Forbid its connected ringbonds and its parent's connected ringbonds to connect with each other
@@ -404,7 +403,7 @@ function get_ringbond_paths(
                             push!(all_forbidden, atom_forbidden)
                         end
                         append!(all_ringbonds, atom_ringbonds)
-                        
+
                         # Recurse into children of this chunk
                         for child_id in branch_children
                             branch_ringbonds, branch_forbidden,
@@ -420,7 +419,7 @@ function get_ringbond_paths(
                         atom_ringbonds = Vector{Tuple{Vector{Int}, Vector{Int}}}()
                         branch_children = Vector{Int}()
                     end
-                    
+
                     # Keep track of all the atoms and their direct connections
                     for c in arg
                         if c == '(' # Save the last atom id in case it was a chunk_last_atom and there are going to be nested children on deeper levels
@@ -433,13 +432,13 @@ function get_ringbond_paths(
                             current_atom_id = atom_id_counter
                         end
                     end
-                    
+
                     virtual_atom_count += 1
 
                     # Parse trailing ringbonds
                     m_suffix = match(r"((?:[-=≡]?\d+)+)$", arg)
                     if m_suffix !== nothing
-                        suffix = m_suffix.captures[1]
+                        suffix = m_suffix.captures[1]::AbstractString
                         for m_digit in eachmatch(r"\d+", suffix)
                             digit_val = parse(Int, m_digit.match)
                             if haskey(digit_to_virtual_atom, digit_val)
@@ -488,7 +487,7 @@ function get_ringbond_paths(
                 else # Otherwise, forbid the ringbonds from the parent chunk, if applicable
                     chunk_fg = get(atom_holes, parent_id, Vector{Vector{Int}}())
                 end
-                
+
                 # Save the ringbonds from this chunk as holes for its children chunks
                 atom_holes[chunk_last_atom] = [x[1] for x in atom_ringbonds]
                 # Forbid its connected ringbonds and its parent's connected ringbonds to connect with each other
@@ -497,7 +496,7 @@ function get_ringbond_paths(
                     push!(all_forbidden, atom_forbidden)
                 end
                 append!(all_ringbonds, atom_ringbonds)
-                
+
                 # Recurse into children of this chunk
                 for child_id in branch_children
                     branch_ringbonds, branch_forbidden,
@@ -514,7 +513,7 @@ function get_ringbond_paths(
             # Generate forbidden groups for matching pairs to avoid duplicate ringbonds between the same two atoms
             for (prev_v_atom, curr_v_atom) in matching_pairs
                 forbidden_group_pairs = [x[1]
-                                   for x in vcat(
+                                         for x in vcat(
                     saved_atom_ringbonds[prev_v_atom], saved_atom_ringbonds[curr_v_atom])]
                 if !isempty(forbidden_group_pairs)
                     push!(all_forbidden, forbidden_group_pairs)
@@ -552,7 +551,7 @@ function get_ringbond_paths(
 end
 
 function post_ringbond_constraints!(
-        solver::Solver, path::Vector{Int}, grammar_data::GrammarData
+        solver::UniformSolver, path::Vector{Int}, grammar_data::GrammarData
 )
     # Get the ringbonds underneath the current path
     ringbond_paths, incompatible_groups, _ = get_ringbond_paths(solver, path)

@@ -5,11 +5,11 @@ using Dates
 
 const PROBLEMS = [
     (
-        name = "Estherification problem with H2O, CH2O2 and CH4O missing",
-        problem = estherification_problem(;
-            selected_known_indices = [2, 3, 6], selected_expected_indices = [2, 3, 6]
-        )
+    name = "Estherification problem with H2O, CH2O2 and CH4O missing",
+    problem = estherification_problem(;
+        selected_known_indices = [2, 3, 6], selected_expected_indices = [2, 3, 6]
     )
+)
 ]
 
 function run_hardcoded_benchmarks()
@@ -37,8 +37,12 @@ function run_hardcoded_benchmarks()
         println("\033[1mBenchmarking problem: $name\033[0m")
 
         for m in problem.goal_molecules
-            score = round(CRNSynthesizer.get_molecule_similarity_score(m, problem.known_molecules, CRNSynthesizer.tanimoto_similarity, nothing); digits=2)
-            push!(similarity_rows, (Missing_Molecule = m.canonical_smiles, Tanimoto_Similarity = score))
+            score = round(
+                CRNSynthesizer.get_molecule_similarity_score(m, problem.known_molecules,
+                    CRNSynthesizer.tanimoto_similarity, nothing);
+                digits = 2)
+            push!(similarity_rows, (
+                Missing_Molecule = m.canonical_smiles, Tanimoto_Similarity = score))
         end
 
         for max_stage in [:reactions, :networks]

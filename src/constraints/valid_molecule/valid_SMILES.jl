@@ -23,6 +23,12 @@ function HerbCore.is_domain_valid(constraint::ValidSMILES, grammar::ContextSensi
     return true
 end
 
+function HerbGrammar.is_constraint_valid(
+        constraint::ValidSMILES, grammar::AbstractGrammar; allow_empty_children::Bool = false
+)
+    return HerbCore.is_domain_valid(constraint, grammar)
+end
+
 function HerbCore.update_rule_indices!(
         constraint::ValidSMILES,
         n_rules::Integer,
@@ -48,7 +54,7 @@ function HerbConstraints.on_new_node(
             constraint = GenericAtomConnections(path, constraint.grammar_data)
             HerbConstraints.post!(solver, constraint)
         end
-    else
+    elseif solver isa UniformSolver
         node = get_node_at_location(solver, path)
         grammar = solver.grammar
 

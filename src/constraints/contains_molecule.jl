@@ -25,6 +25,12 @@ function HerbCore.is_domain_valid(
     return true
 end
 
+function HerbGrammar.is_constraint_valid(
+        constraint::ContainsMolecules, grammar::AbstractGrammar; allow_empty_children::Bool = false
+)
+    return HerbCore.is_domain_valid(constraint, grammar)
+end
+
 struct LocalGenericContainsMolecules <: AbstractLocalConstraint
     path::Vector{Int}
     rules::Vector{Tuple{Int, ReactionPosition}}
@@ -173,7 +179,7 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
         solver, node, input_rules, output_rules, unknown_rules
     )
 
-    terminal_node = findfirst(==(:(Vector{Molecule}())), solver.grammar.rules)
+    terminal_node = findfirst(==(:(Vector{Molecule}())), solver.grammar.rules)::Int
 
     if found_places.satisfied
         HerbConstraints.deactivate!(solver, c)
@@ -188,7 +194,7 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
         if length(found_places.input_holes) == 0
             HerbConstraints.set_infeasible!(solver)
         elseif length(found_places.input_holes) == 1
-            path = get_path(node, found_places.input_holes[1])
+            path = get_path(node, found_places.input_holes[1])::Vector{Int}
             remove!(solver, path, terminal_node)
         end
     end
@@ -197,7 +203,7 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
         if length(found_places.output_holes) == 0
             HerbConstraints.set_infeasible!(solver)
         elseif length(found_places.output_holes) == 1
-            path = get_path(node, found_places.output_holes[1])
+            path = get_path(node, found_places.output_holes[1])::Vector{Int}
             remove!(solver, path, terminal_node)
         end
     end
@@ -207,11 +213,11 @@ function HerbConstraints.propagate!(solver::Solver, c::LocalGenericContainsMolec
     end
 
     if length(found_places.input_holes) == 1 && length(found_places.output_holes) == 0
-        path = get_path(node, found_places.input_holes[1])
+        path = get_path(node, found_places.input_holes[1])::Vector{Int}
         remove!(solver, path, terminal_node)
     end
     if length(found_places.input_holes) == 0 && length(found_places.output_holes) == 1
-        path = get_path(node, found_places.output_holes[1])
+        path = get_path(node, found_places.output_holes[1])::Vector{Int}
         remove!(solver, path, terminal_node)
     end
 end
@@ -374,7 +380,8 @@ function _find_required_holes(
             )
         end
 
-        :molecule => begin end
+        :molecule => begin
+        end
 
         :required_molecule => begin
             if current_position == INPUT

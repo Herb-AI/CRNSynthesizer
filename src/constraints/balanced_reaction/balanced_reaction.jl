@@ -13,6 +13,12 @@ function HerbCore.is_domain_valid(
     return true
 end
 
+function HerbGrammar.is_constraint_valid(
+        constraint::BalancedReaction, grammar::AbstractGrammar; allow_empty_children::Bool = false
+)
+    return HerbCore.is_domain_valid(constraint, grammar)
+end
+
 function HerbCore.update_rule_indices!(constraint::BalancedReaction, n_rules::Integer)
     return nothing
 end
@@ -324,25 +330,6 @@ function HerbConstraints.shouldschedule(
     end
 
     return false
-end
-
-function count_atoms(solver::Solver, paths::Vector{Vector{Int}})::OrderedDict{String, Int}
-    result = OrderedDict{String, Int}()
-    for path in paths
-        node = get_node_at_location(solver, path)
-        type = get_node_type(solver.grammar, node)
-
-        if type == :molecule
-            if isfilled(node)
-                rule = solver.grammar.rules[HerbCore.get_rule(node)]
-                result = mergewith(+, result, count_atoms(rule))
-            else
-                return nothing
-            end
-        end
-    end
-
-    return result
 end
 
 function get_possibilities(

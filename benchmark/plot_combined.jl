@@ -59,22 +59,23 @@ for d in datasets_to_plot
     rdf, _, m_stats = loaded_data[d]
     push!(results_dfs, rdf)
     push!(missing_stats, m_stats)
-    
+
     # Missing molecule calculations
-    synthesis_eval_limit, succ_count_without, succ_count_with, success_without, success_with = 
-        compute_missing_molecule_success_stats(m_stats)
-    
+    synthesis_eval_limit, succ_count_without, succ_count_with,
+    success_without, success_with = compute_missing_molecule_success_stats(m_stats)
+
     push!(num_problems, synthesis_eval_limit)
     push!(success_rates_without, success_without)
     push!(success_rates_with, success_with)
     push!(counts_without, succ_count_without)
     push!(counts_with, succ_count_with)
-    
+
     # Runtimes dict
     runtimes_succ_with = m_stats[true][:runtimes][m_stats[true][:successes]]
     runtimes_succ_without = m_stats[false][:runtimes][m_stats[false][:successes]]
-    push!(runtimes_by_dataset, Dict(false => runtimes_succ_without, true => runtimes_succ_with))
-    
+    push!(runtimes_by_dataset, Dict(false => runtimes_succ_without, true =>
+        runtimes_succ_with))
+
     # Molecules dict
     mols_succ_with = m_stats[true][:molecules_synthesized][m_stats[true][:successes]]
     mols_succ_without = m_stats[false][:molecules_synthesized][m_stats[false][:successes]]
@@ -107,7 +108,7 @@ plot_missing_molecule_boxplot_helper(
     output_dir, runtimes_by_dataset, "Runtime Until Missing Molecules Found (s)",
     "molecules_runtime.pdf",
     "",
-    datasets_to_plot; val_digits=2, val_suffix="s", is_paper=true, y_cap=4.0
+    datasets_to_plot; val_digits = 2, val_suffix = "s", is_paper = true, y_cap = 4.0
 )
 
 # 3. Average molecules synthesized
@@ -115,30 +116,32 @@ plot_missing_molecule_boxplot_helper(
     output_dir, mols_by_dataset, "Molecules Synthesised Until Targets Found",
     "boxplot_molecules_synthesized.pdf",
     "",
-    datasets_to_plot; val_digits=1, val_suffix="", is_paper=true, y_cap=250.0
+    datasets_to_plot; val_digits = 1, val_suffix = "", is_paper = true, y_cap = 250.0
 )
 
 # 4. Average reactions synthesized
 plot_comparison_boxplot_helper(
-    output_dir, succ_rxn_dfs, metrics_order, :reactions_synthesized, "Reactions Synthesised Until Target Found",
+    output_dir, succ_rxn_dfs, metrics_order, :reactions_synthesized,
+    "Reactions Synthesised Until Target Found",
     "boxplot_reactions_synthesized.pdf",
     "",
-    datasets_to_plot; is_log_scale=true, val_digits=1, val_suffix="", is_paper=true, y_cap=30000.0
+    datasets_to_plot; is_log_scale = true, val_digits = 1, val_suffix = "", is_paper = true, y_cap = 30000.0
 )
 
 # 5. Synthesis success rate
 plot_success_rate_helper(
     output_dir, datasets_to_plot, num_problems, summary_dfs, metrics_order,
     "reaction_success_rate.pdf";
-    is_paper=true
+    is_paper = true
 )
 
 # 6. Synthesis average time
 plot_comparison_boxplot_helper(
-    output_dir, succ_rxn_dfs, metrics_order, :elapsed_time_seconds, "Runtime Until Target Reaction Found (s)",
+    output_dir, succ_rxn_dfs, metrics_order, :elapsed_time_seconds,
+    "Runtime Until Target Reaction Found (s)",
     "reaction_average_time.pdf",
     "",
-    datasets_to_plot; is_log_scale=false, val_digits=2, val_suffix="s", is_paper=true, y_cap=50.0,
+    datasets_to_plot; is_log_scale = false, val_digits = 2, val_suffix = "s", is_paper = true, y_cap = 50.0,
     legend_position = :outertop
 )
 

@@ -1,10 +1,15 @@
-function network_grammar(; settings::SynthesizerSettings = SynthesizerSettings())
-    grammar = @csgrammar begin
+function network_grammar_rules()
+    return @csgrammar begin
         network = ReactionNetwork(reaction_list)
         reaction_list = vcat(reaction, reaction_list)
         reaction_list = Vector{Reaction}()
     end
+end
 
+# Network rules always come first in the grammar, so their indices are fixed
+function add_network_constraints!(
+        grammar::AbstractGrammar; settings::SynthesizerSettings = SynthesizerSettings()
+)
     # Forbids reactions to occur more than once in the network
     addconstraint!(grammar, Forbidden(@c_rulenode 2{a, 2{a, c}}))
 
@@ -24,9 +29,11 @@ function network_grammar(
         problem::ProblemDefinition;
         settings::SynthesizerSettings = SynthesizerSettings()
 )
-    grammar = network_grammar()
-    merge_grammars!(grammar, reaction_grammar(; settings = settings))
+    grammar = network_grammar_rules()
+    merge_grammars!(grammar, reaction_grammar_rules())
     merge_grammars!(grammar, SMILES_grammar(atom_valences))
+    add_network_constraints!(grammar; settings = settings)
+    add_reaction_constraints!(grammar; settings = settings)
 
     # required = problem.required_molecules
     # required_rules = Vector{Tuple{Int, ReactionPosition}}()
@@ -52,10 +59,8 @@ function network_grammar(
         settings::SynthesizerSettings = SynthesizerSettings(),
         check_required::Bool = true
 )
-    grammar = network_grammar(; settings = settings)
-    merge_grammars!(
-        grammar, reaction_grammar(; add_required_rule = true, complete_grammar = false)
-    )
+    grammar = network_grammar_rules()
+    merge_grammars!(grammar, reaction_grammar_rules(; add_required_rule = true))
 
     for molecule in molecules
         add_rule!(grammar, :(molecule = $molecule))
@@ -79,8 +84,12 @@ function network_grammar(
         push!(req_molecules, (molecule, UNKNOWN))
     end
 
+    add_network_constraints!(grammar; settings = settings)
+    add_reaction_constraints!(grammar; complete_grammar = false)
+
     if length(required) == 0 && length(required_molecules) == 0 && check_required
-        addconstraint!(grammar, Forbidden(@c_rulenode 7))
+        # Without `required_molecule` rules, rule 7 has only its `molecule_list` child
+        addconstraint!(grammar, Forbidden(@c_rulenode 7{a}))
     elseif !(
         haskey(settings.options, :disable_contains_molecules) &&
         settings.options[:disable_contains_molecules]
@@ -96,13 +105,15 @@ function network_grammar(
         problem::ProblemDefinition;
         settings::SynthesizerSettings = SynthesizerSettings()
 )
-    grammar = network_grammar(; settings = settings)
+    grammar = network_grammar_rules()
 
     for reaction in reactions[1:(end - 1)]
         c_add_rule!(grammar, :(reaction = $reaction))
     end
     reaction = reactions[end]
     c_add_rule!(grammar, :(reaction = $reaction); recalculate = true)
+
+    add_network_constraints!(grammar; settings = settings)
 
     reaction_to_rule = Dict{Any, Int}()
     for (i, rule) in enumerate(grammar.rules)

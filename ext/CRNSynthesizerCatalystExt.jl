@@ -1,3 +1,10 @@
+# Loaded only with the simulation stack, so the synthesizer itself precompiles without it
+module CRNSynthesizerCatalystExt
+
+using CRNSynthesizer
+import CRNSynthesizer: catalyst_simulation, score
+using Catalyst, DiffEqParamEstim, Optimization, OptimizationNLopt, OrdinaryDiffEq
+
 function catalyst_simulation(
         network::ReactionNetwork, problem::ProblemDefinition; verbose = false, max_iters = 10000
 )
@@ -107,14 +114,7 @@ end
 
 function catalyst_cost_function(problem::ProblemDefinition)
     species_names = [to_SMILES(mol) for mol in collect(keys(problem.expected_profiles))]
-    combined_data = nothing
-    for value in values(problem.expected_profiles)
-        if isnothing(combined_data)
-            combined_data = value
-        else
-            combined_data = hcat(combined_data, value)
-        end
-    end
+    combined_data = reduce(hcat, collect(values(problem.expected_profiles)))
     return (species_names, L2Loss(problem.time_data, Array(combined_data')))
 end
 
@@ -132,3 +132,5 @@ function score(network, problem)
 
     return objective * (num_species + num_reactions + bonds_changed_score)
 end
+
+end # module CRNSynthesizerCatalystExt

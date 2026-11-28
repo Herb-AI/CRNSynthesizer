@@ -1,4 +1,8 @@
 using CRNSynthesizer
+# Loads CRNSynthesizer's simulator extension, which provides `score`
+using Catalyst, DiffEqParamEstim, Optimization, OptimizationNLopt, OrdinaryDiffEq
+# `safe_score` turns errors into Inf, so fail loudly if the extension is missing
+@assert !isnothing(Base.get_extension(CRNSynthesizer, :CRNSynthesizerCatalystExt))
 using Term.Progress
 using Term: with, update!
 using DataStructures

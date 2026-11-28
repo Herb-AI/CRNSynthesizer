@@ -11,7 +11,7 @@ function priority_function(
 )
     #the default priority function is the bfs priority function
     if isrequeued
-        return parent_value;
+        return parent_value
     end
     return parent_value + 1
 end

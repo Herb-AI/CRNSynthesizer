@@ -1,2 +1,6 @@
+[deps]
+python = ">=3.15,<3.16"
+
 [pip.deps]
-synrxn = "==1.0.0"
+# Exact pin: canonical SMILES, fingerprints and BRICS fragments can change between releases
+rdkit = "==2026.9.2"

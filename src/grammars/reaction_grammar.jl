@@ -1,8 +1,11 @@
-function reaction_grammar(;
-        settings::SynthesizerSettings = SynthesizerSettings(),
-        add_required_rule::Bool = false,
-        complete_grammar::Bool = true
-)
+# `Ordered` constraint on two consecutive list elements: outer{a, inner{b, c}} with a <= b
+function ordered_pair(outer::Int, inner::Int)
+    return Ordered(
+        RuleNode(outer, [VarNode(:a), RuleNode(inner, [VarNode(:b), VarNode(:c)])]), [
+            :a, :b])
+end
+
+function reaction_grammar_rules(; add_required_rule::Bool = false)
     grammar = @csgrammar begin
         reaction = Reaction(molecule_list, molecule_list)
         molecule_list = vcat([molecule], molecule_list)
@@ -13,25 +16,39 @@ function reaction_grammar(;
         add_rule!(grammar, :(molecule_list = vcat([required_molecule], molecule_list)))
     end
 
+    return grammar
+end
+
+function add_reaction_constraints!(
+        grammar::AbstractGrammar;
+        settings::SynthesizerSettings = SynthesizerSettings(),
+        complete_grammar::Bool = true
+)
+    reaction = findfirst(==(:(Reaction(molecule_list, molecule_list))), grammar.rules)::Int
+    cons = findfirst(==(:(vcat([molecule], molecule_list))), grammar.rules)::Int
+    empty = findfirst(==(:(Vector{Molecule}())), grammar.rules)::Int
+
     # Makes sure that there is at least one molecule in the reaction
-    addconstraint!(grammar, Forbidden(@c_rulenode 1{3, c}))
-    addconstraint!(grammar, Forbidden(@c_rulenode 1{c, 3}))
+    addconstraint!(grammar, Forbidden(RuleNode(reaction, [RuleNode(empty), VarNode(:c)])))
+    addconstraint!(grammar, Forbidden(RuleNode(reaction, [VarNode(:c), RuleNode(empty)])))
 
     # Forbids reactions to be the same on both sides
-    addconstraint!(grammar, Forbidden(@c_rulenode 1{a, a}))
+    addconstraint!(grammar, Forbidden(RuleNode(reaction, [VarNode(:a), VarNode(:a)])))
 
     # Makes the molecule list ordered to break symmetries
     if !(
         haskey(settings.options, :disable_ordered_molecule_list) &&
         settings.options[:disable_ordered_molecule_list]
     )
-        addconstraint!(grammar, Ordered((@c_rulenode 2{a, 2{b, c}}), [:a, :b]))
+        addconstraint!(grammar, ordered_pair(cons, cons))
 
-        if add_required_rule
+        # Without required molecules the required rule is forbidden (see `network_grammar`)
+        if haskey(grammar.bytype, :required_molecule)
+            required = findfirst(==(:(vcat([required_molecule], molecule_list))), grammar.rules)::Int
             # Makes sure that the required molecule is always at the front of the list
-            addconstraint!(grammar, Ordered((@c_rulenode 4{a, 4{b, c}}), [:a, :b]))
-            addconstraint!(grammar, Ordered((@c_rulenode 2{a, 4{b, c}}), [:a, :b]))
-            addconstraint!(grammar, Ordered((@c_rulenode 4{a, 2{b, c}}), [:a, :b]))
+            addconstraint!(grammar, ordered_pair(required, required))
+            addconstraint!(grammar, ordered_pair(cons, required))
+            addconstraint!(grammar, ordered_pair(required, cons))
         end
     end
 
@@ -73,11 +90,13 @@ function reaction_grammar(
         molecules::Vector{Molecule}; settings::SynthesizerSettings = SynthesizerSettings(),
         partial_reaction::Union{Nothing, Reaction} = nothing
 )
-    grammar = reaction_grammar(; settings = settings, complete_grammar = false)
+    grammar = reaction_grammar_rules()
 
     for molecule in molecules
         add_rule!(grammar, :(molecule = $molecule))
     end
+    # Add constraints before the merge below, which remaps these constraints' rule indices
+    add_reaction_constraints!(grammar; settings = settings, complete_grammar = false)
 
     if !isnothing(partial_reaction)
         new_grammar = partial_reaction_grammar(partial_reaction)
@@ -105,15 +124,6 @@ function reaction_grammar(
             end
         end
     end
-
-    return grammar
-end
-
-function reaction_grammar(
-        atoms::Vector{String}; settings::SynthesizerSettings = SynthesizerSettings()
-)
-    grammar = reaction_grammar(; settings = settings, complete_grammar = true)
-    merge_grammars!(grammar, SMILES_grammar(atoms; settings = settings))
 
     return grammar
 end

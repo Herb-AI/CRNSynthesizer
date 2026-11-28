@@ -56,6 +56,12 @@ function HerbCore.is_domain_valid(
     return true
 end
 
+function HerbGrammar.is_constraint_valid(
+        constraint::ContainsReactions, grammar::AbstractGrammar; allow_empty_children::Bool = false
+)
+    return HerbCore.is_domain_valid(constraint, grammar)
+end
+
 struct LocalContainsReactions <: AbstractLocalConstraint
     path::Vector{Int}
     required_molecules::OrderedDict{RequiredMolecule, Vector{Int}}
@@ -104,7 +110,7 @@ function HerbConstraints.propagate!(solver::Solver, constraint::LocalContainsRea
                 end
             end
         end
-        if length(required_indices) == 0
+        if isempty(something(required_indices))
             # If there are no matching indices, the constraint is infeasible
             HerbConstraints.set_infeasible!(solver)
             return nothing
@@ -129,7 +135,8 @@ function check_contains_reactions(
                 holes += 1
             else
                 for (found_ind,
-                    (required_molecule, indices)) in enumerate(constraint.required_molecules)
+                    (required_molecule,
+                    indices)) in enumerate(constraint.required_molecules)
                     if get_rule(node) in indices
                         found[found_ind] = true
                     end
@@ -146,7 +153,8 @@ function check_contains_reactions(
                 holes += 1
             else
                 for (found_ind,
-                    (required_molecule, indices)) in enumerate(constraint.required_molecules)
+                    (required_molecule,
+                    indices)) in enumerate(constraint.required_molecules)
                     if get_rule(node) in indices
                         found[found_ind] = true
                     end

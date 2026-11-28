@@ -1,5 +1,5 @@
 # Estherification Reaction Experiment
-using CRNSynthesizer, Catalyst
+using CRNSynthesizer, Catalyst, OrdinaryDiffEq
 
 function water_problem(; selected_known_indices = 1:3, selected_expected_indices = 1:3)
     # Define the water formation reaction network
