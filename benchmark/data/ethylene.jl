@@ -1,4 +1,4 @@
-using CRNSynthesizer, Catalyst
+using CRNSynthesizer, Catalyst, OrdinaryDiffEq
 
 function ethylene_problem(; selected_known_indices = 1:3, selected_expected_indices = 1:3)
     # Define the ethylene glycol formation reaction network

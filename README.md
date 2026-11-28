@@ -15,11 +15,12 @@ dev .
 ```
 
 ### Running Benchmarks
-To run the provided benchmarks, use Julia from the command line:
+The benchmarks have their own environment in `benchmark/`. Set it up once, then run them from the project root:
 
 ```sh
-julia benchmark/accuracy.jl
-julia benchmark/feasibility.jl
+julia --project=benchmark -e 'using Pkg; Pkg.instantiate()'
+julia --project=benchmark benchmark/accuracy.jl
+julia --project=benchmark benchmark/feasibility.jl
 ```
 
 <!-- ### Running a Search for Your Own Measurements

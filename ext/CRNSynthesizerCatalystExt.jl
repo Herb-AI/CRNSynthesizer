@@ -1,3 +1,10 @@
+# Loaded only with the simulation stack, so the synthesizer itself precompiles without it
+module CRNSynthesizerCatalystExt
+
+using CRNSynthesizer
+import CRNSynthesizer: catalyst_simulation, score
+using Catalyst, DiffEqParamEstim, Optimization, OptimizationNLopt, OrdinaryDiffEq
+
 function catalyst_simulation(
         network::ReactionNetwork, problem::ProblemDefinition; verbose = false, max_iters = 10000
 )
@@ -132,3 +139,5 @@ function score(network, problem)
 
     return objective * (num_species + num_reactions + bonds_changed_score)
 end
+
+end # module CRNSynthesizerCatalystExt

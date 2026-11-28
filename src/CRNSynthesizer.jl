@@ -1,6 +1,6 @@
 module CRNSynthesizer
 
-using HerbGrammar, HerbSpecification, HerbSearch, HerbInterpret, HerbConstraints, HerbCore
+using HerbGrammar, HerbSearch, HerbConstraints, HerbCore
 using MLStyle
 using DataStructures
 using PythonCall: @pyconst, pyimport, pyis, pybuiltins, pyconvert
@@ -29,7 +29,10 @@ include("grammars/molecule_grammar.jl")
 include("grammars/reaction_grammar.jl")
 include("grammars/network_grammar.jl")
 
-include("simulators/catalyst.jl")
+# Implemented in ext/CRNSynthesizerCatalystExt.jl; load Catalyst, DiffEqParamEstim,
+# Optimization, OptimizationNLopt and OrdinaryDiffEq to use them
+function catalyst_simulation end
+function score end
 
 include("interpreters/molecule_interpreter.jl")
 include("interpreters/reaction_interpreter.jl")

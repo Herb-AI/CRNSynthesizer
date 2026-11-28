@@ -1,4 +1,4 @@
-using CRNSynthesizer, Catalyst
+using CRNSynthesizer, Catalyst, OrdinaryDiffEq
 
 function methane_problem(; selected_known_indices = 1:4, selected_expected_indices = 1:4)
     # Define the methane combustion reaction network

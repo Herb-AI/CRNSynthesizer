@@ -21,7 +21,7 @@ end
 function get_package_versions()
     synrxn_version = "unknown"
     try
-        conda_path = joinpath(@__DIR__, "..", "CondaPkg.toml")
+        conda_path = joinpath(@__DIR__, "CondaPkg.toml")
         if isfile(conda_path)
             conda_toml = TOML.parsefile(conda_path)
             if haskey(conda_toml, "pip") && haskey(conda_toml["pip"], "deps")

@@ -1,5 +1,5 @@
 # Estherification Reaction Experiment
-using CRNSynthesizer, Catalyst
+using CRNSynthesizer, Catalyst, OrdinaryDiffEq
 
 function estherification_problem(;
         selected_known_indices = 1:6, selected_expected_indices = 1:6
