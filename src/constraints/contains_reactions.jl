@@ -135,7 +135,8 @@ function check_contains_reactions(
                 holes += 1
             else
                 for (found_ind,
-                    (required_molecule, indices)) in enumerate(constraint.required_molecules)
+                    (required_molecule,
+                    indices)) in enumerate(constraint.required_molecules)
                     if get_rule(node) in indices
                         found[found_ind] = true
                     end
@@ -152,7 +153,8 @@ function check_contains_reactions(
                 holes += 1
             else
                 for (found_ind,
-                    (required_molecule, indices)) in enumerate(constraint.required_molecules)
+                    (required_molecule,
+                    indices)) in enumerate(constraint.required_molecules)
                     if get_rule(node) in indices
                         found[found_ind] = true
                     end

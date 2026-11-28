@@ -21,7 +21,8 @@ function parse_rxn_cached(rxn_str::SubString{String})::Tuple{
     # We use lookarounds to ensure we only replace isolated atoms, making an exception
     # if the bond is already explicit (e.g. [H][H] or [H]-[H] or [O]=[O]).
     processed_rxn = replace(rxn_str, r"(?<=^|\.|>>)(\[H\])\.(\[H\])(?=$|\.|>>)" => s"\1-\2")
-    processed_rxn = replace(processed_rxn, r"(?<=^|\.|>>)(\[O\])\.(\[O\])(?=$|\.|>>)" => s"\1=\2")
+    processed_rxn = replace(processed_rxn, r"(?<=^|\.|>>)(\[O\])\.(\[O\])(?=$|\.|>>)" =>
+        s"\1=\2")
 
     # Replace any leftover standalone [H] and [O]
     processed_rxn = replace(processed_rxn, r"(?<=^|\.|>>)\[H\](?=$|\.|>>)" => "[H]-[H]")

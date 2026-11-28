@@ -15,7 +15,7 @@ function run_benchmarks()
         settings = SynthesizerSettings(
             max_depth = max_depth, options = Dict{Symbol, Any}(:unique_candidates => true))
         println("Benchmarking max_depth = $max_depth...")
-        
+
         # Benchmark with a limit to avoid excessive runtimes on large depths
         b = @benchmark synthesize_molecules($atom_valences; settings = $settings) samples=3 seconds=10 evals=1
         t = minimum(b).time / 1e9 # convert nanoseconds to seconds

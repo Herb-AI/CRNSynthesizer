@@ -189,7 +189,6 @@ function HerbConstraints.propagate!(solver::UniformSolver, constraint::localUnif
     # println("Filled pairs: ", filled_atom_pairs)
 end
 
-
 function get_ringbond_paths(
         solver::UniformSolver,
         path::Vector{Int};
@@ -387,7 +386,7 @@ function get_ringbond_paths(
                 if arg isa String # Parse chunk
                     if virtual_atom_count > 0 # Ringbonds and children can only be postprocessed
                         push!(saved_atom_ringbonds, copy(atom_ringbonds))
-                        
+
                         chunk_last_atom = current_atom_id # Get id of the last atom in the previous chunk
                         parent_id = get(parent_atom, chunk_last_atom, 0) # Get its parent id
                         if parent_id == 0 # If it has no parent, forbid the forbidden group from get_ringbond_paths argument
@@ -395,7 +394,7 @@ function get_ringbond_paths(
                         else # Otherwise, forbid the ringbonds from the parent chunk, if applicable
                             chunk_fg = get(atom_holes, parent_id, Vector{Vector{Int}}())
                         end
-                        
+
                         # Save the ringbonds from this chunk as holes for its children chunks
                         atom_holes[chunk_last_atom] = [x[1] for x in atom_ringbonds]
                         # Forbid its connected ringbonds and its parent's connected ringbonds to connect with each other
@@ -404,7 +403,7 @@ function get_ringbond_paths(
                             push!(all_forbidden, atom_forbidden)
                         end
                         append!(all_ringbonds, atom_ringbonds)
-                        
+
                         # Recurse into children of this chunk
                         for child_id in branch_children
                             branch_ringbonds, branch_forbidden,
@@ -420,7 +419,7 @@ function get_ringbond_paths(
                         atom_ringbonds = Vector{Tuple{Vector{Int}, Vector{Int}}}()
                         branch_children = Vector{Int}()
                     end
-                    
+
                     # Keep track of all the atoms and their direct connections
                     for c in arg
                         if c == '(' # Save the last atom id in case it was a chunk_last_atom and there are going to be nested children on deeper levels
@@ -433,7 +432,7 @@ function get_ringbond_paths(
                             current_atom_id = atom_id_counter
                         end
                     end
-                    
+
                     virtual_atom_count += 1
 
                     # Parse trailing ringbonds
@@ -488,7 +487,7 @@ function get_ringbond_paths(
                 else # Otherwise, forbid the ringbonds from the parent chunk, if applicable
                     chunk_fg = get(atom_holes, parent_id, Vector{Vector{Int}}())
                 end
-                
+
                 # Save the ringbonds from this chunk as holes for its children chunks
                 atom_holes[chunk_last_atom] = [x[1] for x in atom_ringbonds]
                 # Forbid its connected ringbonds and its parent's connected ringbonds to connect with each other
@@ -497,7 +496,7 @@ function get_ringbond_paths(
                     push!(all_forbidden, atom_forbidden)
                 end
                 append!(all_ringbonds, atom_ringbonds)
-                
+
                 # Recurse into children of this chunk
                 for child_id in branch_children
                     branch_ringbonds, branch_forbidden,
@@ -514,7 +513,7 @@ function get_ringbond_paths(
             # Generate forbidden groups for matching pairs to avoid duplicate ringbonds between the same two atoms
             for (prev_v_atom, curr_v_atom) in matching_pairs
                 forbidden_group_pairs = [x[1]
-                                   for x in vcat(
+                                         for x in vcat(
                     saved_atom_ringbonds[prev_v_atom], saved_atom_ringbonds[curr_v_atom])]
                 if !isempty(forbidden_group_pairs)
                     push!(all_forbidden, forbidden_group_pairs)

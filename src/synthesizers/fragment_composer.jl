@@ -127,15 +127,16 @@ end
 function make_seventh_brics_double_bond_explicit(smiles::String)::String
     s = replace(smiles, r"(?<=[A-Za-z\](])\[7\*\]|-\[7\*\]" => "=[7*]")
     s = replace(s, r"^\[7\*\](?:-|(?=[A-Za-z]))" => "[7*]=")
-    
+
     return s
 end
 
 function make_smiles_rdkit_explicit(smiles::String)::String
     fixed_smiles = make_seventh_brics_double_bond_explicit(smiles)
     Chem = @pyconst(pyimport("rdkit.Chem"))
-    return pyconvert(String, Chem.MolToSmiles(
-        Chem.AddHs(Chem.MolFromSmiles(fixed_smiles)); kekuleSmiles = true, allBondsExplicit = true))
+    return pyconvert(String,
+        Chem.MolToSmiles(
+            Chem.AddHs(Chem.MolFromSmiles(fixed_smiles)); kekuleSmiles = true, allBondsExplicit = true))
 end
 
 function has_connection_points(frag_smiles::String)::Bool

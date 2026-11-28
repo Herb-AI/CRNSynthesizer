@@ -380,7 +380,8 @@ function _find_required_holes(
             )
         end
 
-        :molecule => begin end
+        :molecule => begin
+        end
 
         :required_molecule => begin
             if current_position == INPUT

@@ -178,7 +178,8 @@ function run_automated_rbl_benchmark(;
                     :successes => missing_molecule_synthesis_successes,
                     :runtimes => missing_molecule_synthesis_runtimes,
                     :unfeasible_sizes => missing_molecule_synthesis_untractable_sizes,
-                    :molecules_synthesized => missing_molecule_synthesis_molecules_synthesized
+                    :molecules_synthesized =>
+                        missing_molecule_synthesis_molecules_synthesized
                 )
 
                 for metric in [:none, :tanimoto]
@@ -187,8 +188,8 @@ function run_automated_rbl_benchmark(;
                     total_time = 0.0
 
                     for (i,
-                        (r_id, problem)) in
-                        enumerate(parsed_problems[1:synthesis_eval_limit])
+                        (r_id,
+                        problem)) in enumerate(parsed_problems[1:synthesis_eval_limit])
                         success_filter, filter_elapsed, missing_sizes,
                         mol_count = filter_results[r_id]
 
@@ -264,9 +265,9 @@ function run_automated_rbl_benchmark(;
     end
 end
 
-@time run_hardcoded_benchmarks()
+#@time run_hardcoded_benchmarks()
 
-#@time run_automated_rbl_benchmark(; dataset = "complex", max_scan = 512, max_synthesis_runs = 500)
+@time run_automated_rbl_benchmark(; dataset = "complex", max_scan = 50, max_synthesis_runs = 10)
 #@time run_automated_rbl_benchmark(; dataset = "mbs", max_scan = 512, max_synthesis_runs = 500)
 #@time run_automated_rbl_benchmark(; dataset = "mnc", max_scan = 512, max_synthesis_runs = 500)
 #@time run_automated_rbl_benchmark(; dataset = "mos", max_scan = 512, max_synthesis_runs = 500)

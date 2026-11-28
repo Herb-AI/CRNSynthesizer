@@ -1,7 +1,8 @@
 # `Ordered` constraint on two consecutive list elements: outer{a, inner{b, c}} with a <= b
 function ordered_pair(outer::Int, inner::Int)
     return Ordered(
-        RuleNode(outer, [VarNode(:a), RuleNode(inner, [VarNode(:b), VarNode(:c)])]), [:a, :b])
+        RuleNode(outer, [VarNode(:a), RuleNode(inner, [VarNode(:b), VarNode(:c)])]), [
+            :a, :b])
 end
 
 function reaction_grammar_rules(; add_required_rule::Bool = false)

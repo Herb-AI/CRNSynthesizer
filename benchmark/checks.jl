@@ -9,7 +9,8 @@ ext = Base.get_extension(CRNSynthesizer, :CRNSynthesizerCatalystExt)
 @testset "Extension" begin
     Aqua.test_unbound_args(ext)
     # Implementing the parent package's stubs is not piracy
-    Aqua.test_piracies(ext; treat_as_own = [CRNSynthesizer.catalyst_simulation, CRNSynthesizer.score])
+    Aqua.test_piracies(ext; treat_as_own = [
+        CRNSynthesizer.catalyst_simulation, CRNSynthesizer.score])
     JET.test_package(ext; target_modules = [ext])
 end
 
