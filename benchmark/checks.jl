@@ -1,16 +1,16 @@
 # Aqua and JET for the simulator extension and the benchmark scripts, which need this environment:
 #   julia --project=benchmark benchmark/checks.jl
 using CRNSynthesizer
-using Catalyst, DiffEqParamEstim, Optimization, OptimizationNLopt, OrdinaryDiffEq
+using Optimization, OptimizationOptimJL, OrdinaryDiffEqTsit5, ForwardDiff
 using Aqua, JET, Test
 
-ext = Base.get_extension(CRNSynthesizer, :CRNSynthesizerCatalystExt)
+ext = Base.get_extension(CRNSynthesizer, :CRNSynthesizerSimulationExt)
 
 @testset "Extension" begin
     Aqua.test_unbound_args(ext)
     # Implementing the parent package's stubs is not piracy
     Aqua.test_piracies(ext; treat_as_own = [
-        CRNSynthesizer.catalyst_simulation, CRNSynthesizer.score])
+        CRNSynthesizer.score, CRNSynthesizer.simulate])
     JET.test_package(ext; target_modules = [ext])
 end
 

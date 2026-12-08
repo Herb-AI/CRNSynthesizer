@@ -1,28 +1,11 @@
-using CRNSynthesizer, Catalyst, OrdinaryDiffEq
+using CRNSynthesizer, Optimization, OptimizationOptimJL, OrdinaryDiffEqTsit5, ForwardDiff
+using Random: AbstractRNG
+using StableRNGs: StableRNG
 
-function methane_problem(; selected_known_indices = 1:4, selected_expected_indices = 1:4)
-    # Define the methane combustion reaction network
-    rn = @reaction_network begin
-        p1, CH₄ + 2O₂ --> CO₂ + 2H₂O
-    end
-
-    # Define the parameters
-    tspan = (0.0, 10.0)
-    u0 = [:CH₄ => 2.0, :O₂ => 4.0, :CO₂ => 0.0, :H₂O => 0.0]
-    p = [:p1 => 0.2]
-
-    # Solve the ODE problem
-    prob = ODEProblem(rn, u0, tspan, p)
-    sol = solve(prob)
-    data_sol = solve(prob; saveat = 1.0)
-
-    # Gather the time data and expected values
-    time_data = data_sol.t[1:end]
-    expected_CH4 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:CH₄][1:end]
-    expected_O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:O₂][1:end]
-    expected_CO2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:CO₂][1:end]
-    expected_H2O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂O][1:end]
-
+function methane_problem(;
+        selected_known_indices = 1:4, selected_expected_indices = 1:4,
+        rng::AbstractRNG = StableRNG(2)
+)
     # All possible molecules
     all_molecules = [
         from_SMILES("[H]-[C](-[H])(-[H])-[H]"),
@@ -30,9 +13,18 @@ function methane_problem(; selected_known_indices = 1:4, selected_expected_indic
         from_SMILES("[O]=[C]=[O]"),
         from_SMILES("[H]-[O]-[H]")
     ]
+    CH₄, O₂, CO₂, H₂O = all_molecules
 
-    # All expected profiles
-    all_expected = [expected_CH4, expected_O2, expected_CO2, expected_H2O]
+    # Methane combustion: CH₄ + 2O₂ --> CO₂ + 2H₂O, k = 0.2
+    goal_network = CRNSynthesizer.ReactionNetwork([
+        CRNSynthesizer.Reaction(nothing, [(1, CH₄), (2, O₂)], [(1, CO₂), (2, H₂O)])
+    ])
+
+    # Simulate the goal network and add normal noise with standard deviation 0.1 to every sample
+    u0 = Dict(CH₄ => 2.0, O₂ => 4.0, CO₂ => 0.0, H₂O => 0.0)
+    time_data, profiles = simulate(goal_network, u0, [0.2], (0.0, 10.0); saveat = 1.0)
+    all_expected = [profiles[m] .+ 0.1 .* randn(rng, length(time_data))
+                    for m in all_molecules]
 
     # Define the known molecules based on selected indices
     known_molecules = all_molecules[selected_known_indices]
@@ -44,14 +36,6 @@ function methane_problem(; selected_known_indices = 1:4, selected_expected_indic
     end
 
     atom_valences = get_valences_from_molecules(all_molecules)
-
-    reaction = CRNSynthesizer.Reaction(
-        nothing,
-        [(1, all_molecules[1]), (2, all_molecules[2])],
-        [(1, all_molecules[3]), (2, all_molecules[4])]
-    )
-
-    goal_network = CRNSynthesizer.ReactionNetwork([reaction])
 
     # Build expected profiles dictionary
     expected_profiles = Dict{Molecule, Vector{Float64}}()

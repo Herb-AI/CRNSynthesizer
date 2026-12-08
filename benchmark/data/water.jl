@@ -1,35 +1,28 @@
-# Estherification Reaction Experiment
-using CRNSynthesizer, Catalyst, OrdinaryDiffEq
+# Water Formation Experiment
+using CRNSynthesizer, Optimization, OptimizationOptimJL, OrdinaryDiffEqTsit5, ForwardDiff
+using Random: AbstractRNG
+using StableRNGs: StableRNG
 
-function water_problem(; selected_known_indices = 1:3, selected_expected_indices = 1:3)
-    # Define the water formation reaction network
-    rn = @reaction_network begin
-        p1, 2H₂ + O₂ --> 2H₂O
-    end
-
-    # Define the parameters
-    tspan = (0.0, 10.0)
-    u0 = [:H₂ => 4.0, :O₂ => 2.0, :H₂O => 0.0]
-    p = [:p1 => 0.2]
-
-    # Solve the ODE problem
-    prob = ODEProblem(rn, u0, tspan, p)
-    sol = solve(prob)
-    data_sol = solve(prob; saveat = 1.0)
-
-    # Gather the time data and expected values
-    time_data = data_sol.t[1:end]
-    expected_H2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂][1:end]
-    expected_O2 = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:O₂][1:end]
-    expected_H2O = (0.9 .+ 0.2 * rand(length(time_data))) .* data_sol[:H₂O][1:end]
-
+function water_problem(;
+        selected_known_indices = 1:3, selected_expected_indices = 1:3,
+        rng::AbstractRNG = StableRNG(1)
+)
     # All possible molecules
     all_molecules = [
         from_SMILES("[H]-[H]"), from_SMILES("[O]=[O]"), from_SMILES("[H]-[O]-[H]")
     ]
+    H₂, O₂, H₂O = all_molecules
 
-    # All expected profiles
-    all_expected = [expected_H2, expected_O2, expected_H2O]
+    # 2H₂ + O₂ --> 2H₂O, k = 0.2
+    goal_network = CRNSynthesizer.ReactionNetwork([
+        CRNSynthesizer.Reaction(nothing, [(2, H₂), (1, O₂)], [(2, H₂O)])
+    ])
+
+    # Simulate the goal network and add normal noise with standard deviation 0.1 to every sample
+    u0 = Dict(H₂ => 4.0, O₂ => 2.0, H₂O => 0.0)
+    time_data, profiles = simulate(goal_network, u0, [0.2], (0.0, 10.0); saveat = 1.0)
+    all_expected = [profiles[m] .+ 0.1 .* randn(rng, length(time_data))
+                    for m in all_molecules]
 
     # Define the known molecules based on selected indices
     known_molecules = all_molecules[selected_known_indices]
@@ -41,12 +34,6 @@ function water_problem(; selected_known_indices = 1:3, selected_expected_indices
     end
 
     atom_valences = get_valences_from_molecules(all_molecules)
-
-    reaction = CRNSynthesizer.Reaction(
-        nothing, [(2, all_molecules[1]), (1, all_molecules[2])], [(2, all_molecules[3])]
-    )
-
-    goal_network = CRNSynthesizer.ReactionNetwork([reaction])
 
     # Build expected profiles dictionary
     expected_profiles = Dict{Molecule, Vector{Float64}}()

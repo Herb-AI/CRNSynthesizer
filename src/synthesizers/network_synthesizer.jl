@@ -75,17 +75,9 @@ function synthesize_networks(
         molecule_settings::SynthesizerSettings,
         network_settings::SynthesizerSettings;
         initial_molecules_count::Int = 100,
-        pbar = nothing,
         fragment_rules::OrderedDict{Int, Vector{Expr}} = OrderedDict{Int, Vector{Expr}}(),
         starting_fragments::Vector{Expr} = Expr[]
 )
-    molecule_job = nothing
-    network_job = nothing
-    if !isnothing(pbar)
-        molecule_job = addjob!(pbar)
-        network_job = addjob!(pbar)
-    end
-
     start_time = time()
     molecules = OrderedSet{Molecule}()
     metric_name = get(network_settings.options, :similarity_metric, :none)
@@ -103,11 +95,6 @@ function synthesize_networks(
 
         push!(molecules, molecule)
 
-        if !isnothing(pbar)
-            update!(something(molecule_job))
-            yield()
-        end
-
         if length(molecules) < initial_molecules_count &&
            !check_stop_condition(molecule_settings, start_time, molecules, molecule)
             continue
@@ -123,11 +110,6 @@ function synthesize_networks(
 
             push!(networks, network)
 
-            if !isnothing(pbar)
-                update!(something(network_job))
-                yield()
-            end
-
             if check_stop_condition(network_settings, start_time, networks, network)
                 stop_condition = true
                 break
@@ -138,11 +120,6 @@ function synthesize_networks(
            check_stop_condition(molecule_settings, start_time, molecules, molecule)
             break
         end
-    end
-
-    if !isnothing(pbar)
-        removejob!(pbar, something(molecule_job))
-        removejob!(pbar, something(network_job))
     end
 
     if haskey(network_settings.options, :unique_candidates) &&
@@ -160,7 +137,6 @@ function synthesize_networks(
         network_settings::SynthesizerSettings;
         initial_molecules_count::Int = 10,
         initial_reactions_count::Int = 1000,
-        pbar = nothing,
         fragment_rules::OrderedDict{Int, Vector{Expr}} = OrderedDict{Int, Vector{Expr}}(),
         starting_fragments::Vector{Expr} = Expr[]
 )

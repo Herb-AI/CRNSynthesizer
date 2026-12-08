@@ -96,8 +96,7 @@ function find_programs!(
         settings::SynthesizerSettings,
         interpreter,
         candidates;
-        start_time = time(),
-        job = nothing
+        start_time = time()
 )
     check_stop_condition(
         settings, start_time, candidates, nothing; check_all_candidates = true
@@ -105,11 +104,6 @@ function find_programs!(
     for (i, program) in enumerate(iterator)
         result = interpreter(program)
         push!(candidates, result)
-
-        if !isnothing(job)
-            update!(job)
-            yield()
-        end
 
         if check_stop_condition(settings, start_time, candidates, program)
             break

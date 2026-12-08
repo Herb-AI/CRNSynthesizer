@@ -4,8 +4,6 @@ using HerbGrammar, HerbSearch, HerbConstraints, HerbCore
 using MLStyle
 using DataStructures
 using PythonCall: @pyconst, pyimport, pyis, pybuiltins, pyconvert
-using Term.Progress
-using Term: with, update!
 
 include("utils.jl")
 
@@ -29,10 +27,10 @@ include("grammars/molecule_grammar.jl")
 include("grammars/reaction_grammar.jl")
 include("grammars/network_grammar.jl")
 
-# Implemented in ext/CRNSynthesizerCatalystExt.jl; load Catalyst, DiffEqParamEstim,
-# Optimization, OptimizationNLopt and OrdinaryDiffEq to use them
-function catalyst_simulation end
+# Implemented in ext/CRNSynthesizerSimulationExt.jl; load ForwardDiff, Optimization,
+# OptimizationOptimJL and OrdinaryDiffEqTsit5 to use them
 function score end
+function simulate end
 
 include("interpreters/molecule_interpreter.jl")
 include("interpreters/reaction_interpreter.jl")
