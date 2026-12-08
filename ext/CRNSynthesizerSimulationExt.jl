@@ -113,19 +113,18 @@ function fit_network(
     tspan = (problem.time_data[1], problem.time_data[end])
     oprob = ODEProblem{true, SciMLBase.FullSpecialize}(f, u0_dummy, tspan, ps_dummy)
 
-    # Measured species start at their first data point. Unmeasured species are fitted only if
-    # some reaction consumes them and a species that is never consumed starts at 0.
+    # Measured species' starting amounts are fitted due to noise.
+    # Unmeasured species are fitted only if some reaction consumes them, and a species
+    # that is never consumed starts at 0.
     # The optimiser vector is [free starting concentrations; log10(rates)].
     # Fitting parameters on a logarithmic scale can be considered advantagous:
     # https://docs.sciml.ai/Catalyst/stable/inverse_problems/petab_ode_param_fitting/#petab_parameters_scales
     # https://doi.org/10.1093/bioinformatics/btz020
     consumed = unique(s for rx in mass_action_rhs.reactants for (s, _) in rx)
-    free_u0 = setdiff(consumed, idxs)
+    free_u0 = [idxs; setdiff(consumed, idxs)]
     n_free = length(free_u0)
-    u0_known = zeros(length(u0_dummy))
-    u0_known[idxs] .= data[:, 1]
     function full_u0(x)
-        u0 = eltype(x).(u0_known) # x may hold ForwardDiff Dual numbers
+        u0 = zeros(eltype(x), length(species_list)) # x may hold ForwardDiff Dual numbers
         u0[free_u0] = x[1:n_free]
         return u0
     end
@@ -140,12 +139,14 @@ function fit_network(
             integ = init(
                 remake(oprob; u0, p = rates(x)), Tsit5(); saveat = problem.time_data,
                 save_idxs = idxs, verbose = DEVerbosity(SciMLLogging.None()), maxiters = max_iters)
-            (integ, similar(u0))
+            (integ, zero(u0)) # species outside free_u0 stay at 0 in this buffer
         end
-        return sse!(cache, x, u0_known, free_u0, n_free, data)
+        return sse!(cache, x, free_u0, n_free, data)
     end
 
-    initial_guesses = [fill(1.0, n_free); log10.(ps_dummy)]
+    # Measured species start from their first sample, clamped within the boundaries
+    initial_guesses = [clamp.(data[:, 1], 1e-3, 10 - 1e-3);
+                       fill(1.0, n_free - length(idxs)); log10.(ps_dummy)]
 
     # Fixed chunksize, capped at the parameter count (ForwardDiff errors above it): auto size
     # compiles once per parameter count resulting in a slower fit on small networks.
@@ -171,7 +172,7 @@ function fit_network(
 end
 
 """
-    sse!(cache, x, u0_known, free_u0, n_free, data) -> sum of squared errors
+    sse!(cache, x, free_u0, n_free, data) -> sum of squared errors
 
 Simulates the network for optimiser vector `x = [free starting amounts; log10 rates]` and
 returns the sum of squared differences from `data` (measured species over time), or `Inf` if the
@@ -179,17 +180,15 @@ solve fails.
 
 # Arguments
 - `cache`: `(integ, u0)`, the integrator and a buffer for starting amounts that `fit_network` built
-  for `eltype(x)` (Float64 or a ForwardDiff Dual).
+  for `eltype(x)` (Float64 or a ForwardDiff Dual). The buffer is 0 for species not in `free_u0`.
 - `x`: the optimiser's current guess.
-- `u0_known`: a starting amount for every species.
-- `free_u0`: the species (indices) whose starting amount is fitted: unmeasured but consumed by
-  some reaction.
+- `free_u0`: the species (indices) whose starting amount is fitted: the measured ones, then the
+  unmeasured ones that some reaction consumes.
 - `n_free`: `length(free_u0)`, so the rates are `x[n_free + 1:end]`.
 - `data`: the measurements, one row per measured species and one column per sample time.
 """
-function sse!(cache, x, u0_known, free_u0, n_free, data)
+function sse!(cache, x, free_u0, n_free, data)
     integ, u0 = cache
-    u0 .= u0_known
     for (j, s) in enumerate(free_u0)
         u0[s] = x[j]
     end

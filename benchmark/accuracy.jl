@@ -32,7 +32,7 @@ function rank_networks(networks, problem, network_goal)
     Threads.@threads for i in eachindex(networks)
         scores[i] = safe_score(networks[i], problem)
     end
-    network_scores = Dict(zip(networks, scores))
+    network_scores = OrderedDict(zip(networks, scores))
 
     sorted_network_scores = sort(collect(network_scores); by = x -> x[2], rev = false)
     println(
