@@ -19,9 +19,11 @@ The benchmarks have their own environment in `benchmark/`. Set it up once, then 
 
 ```sh
 julia --project=benchmark -e 'using Pkg; Pkg.instantiate()'
-julia --project=benchmark benchmark/accuracy.jl
+julia --threads=auto --project=benchmark benchmark/accuracy.jl
 julia --project=benchmark benchmark/feasibility.jl
 ```
+
+`accuracy.jl` scores candidate networks in parallel, one per thread, so `--threads=auto` uses every core.
 
 `benchmark/checks.jl` runs Aqua and JET on the simulator extension and the benchmark scripts (about 7 minutes): `julia --project=benchmark benchmark/checks.jl`.
 
